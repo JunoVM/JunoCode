@@ -1,0 +1,9 @@
+{
+  "name": "junocode",
+  "version": "0.1.0",
+  "description": "Drive junocode runs from Claude Code through the junocode MCP server: spawn an agent in its own instance, watch it, answer approvals, read its transcript, stop it.",
+  "author": {
+    "name": "Dario Casalinuovo"
+  },
+  "keywords": ["junocode", "agent", "mcp", "run"]
+}

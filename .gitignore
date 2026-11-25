@@ -1,0 +1,7 @@
+.testbin/
+bin/
+eval/results.json
+.try/
+.try*/
+.finisher*
+.queue-*

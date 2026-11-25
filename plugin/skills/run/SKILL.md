@@ -1,0 +1,76 @@
+---
+description: 'Drive a junocode run from Claude Code through the junocode MCP tools: spawn an agent in its own instance, watch it, answer approvals, read its transcript, stop it. Use when the user asks to run or delegate a coding task with junocode, or to check on, approve, cancel or stop a junocode agent.'
+---
+
+# junocode runs
+
+The plugin's MCP server (`plugin:junocode:junocode`) drives junocode: one
+named instance per job, a state root with its own config, data and daemon,
+working in one workspace. Every tool takes `name` (the instance, or a path to
+its state root). Claude Code prefixes them: `junocode_spawn` arrives as
+`mcp__plugin_junocode_junocode__junocode_spawn`, and so on.
+
+- `junocode_spawn` creates or reuses the instance, starts its daemon, opens a
+  session and sends the prompt. The only tool that starts a daemon.
+- `junocode_list`, `junocode_status` read state; they never start one.
+- `junocode_send`, `junocode_approve`, `junocode_cancel`, `junocode_stop`
+  steer the run; `junocode_tail`, `junocode_output` read its transcript.
+
+## Before the first run
+
+The instance's config inherits the provider from the host's
+`~/.config/junocode/config`, so that config must name a working provider.
+`junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
+then `JUNOCODE_BIN`, then `PATH`, and `juno` through `JUNO_BIN`, `juno-bin`
+in the config, or `PATH`; `make build` in the junocode tree puts both
+binaries in `bin/`. `junocode_list` shows what is already there. Ask the
+user before the first spawn: a run spends that provider's tokens.
+
+## Starting a run
+
+1. Write the plan file first, inside the workspace: one small job, the files
+   and functions to start from, the exact test commands to run after each
+   step, what not to touch. A run without a plan wastes most of its time on
+   design, and spawn refuses without one.
+2. `junocode_spawn` with `name` (letters, digits, `.`, `_`, `-`, or a state
+   root path), `workspace` (absolute) and `plan_file` (absolute, already
+   written). `prompt` is a sentence or two pointing at the plan file, not the
+   plan itself. It answers with the session id.
+3. The first turn starts at once. Do not poll in a tight loop and do not
+   sleep: read `junocode_status`, do something else, read it again. A turn
+   takes minutes, not seconds.
+
+## Watching a run
+
+`junocode_status` reports `running`, `idle`, `approval` or `dead`, the last
+turn-end reason (`final`, `max_steps`, `budget`, `loop`, `empty`, `cancelled`,
+`error`), steps against the limit, tokens, files written and the pending
+approval. Then:
+
+- `approval`: answer it, below.
+- `idle` with `turn_end final`: `junocode_tail` for the last entries (filter
+  with `kinds`; `junocode_output` for one call's full output by `call_id`),
+  then report what the run changed and what it actually verified; run the
+  tests yourself before claiming anything works.
+- `running`: leave it alone and check again later.
+- `loop`, `empty` or nothing written for a long time: `junocode_cancel` and
+  start again with a tighter plan.
+- `error` or `dead`: the turn died upstream or the daemon went away. If the
+  daemon answers, `junocode_send` "continue" resumes the session; otherwise
+  `junocode_spawn` again with `continue_from` naming this instance, which
+  seeds a new session from its last status.
+
+## Approvals
+
+An approval carries a class (`run`, `write`, `network`, `spawn`) and a
+summary; `junocode_approve` takes `decision` `yes`, `no` or `always`. Show
+the user the summary and ask first; `always` sets the instance's policy for
+every later run of that class, so never choose it unprompted.
+
+## Finishing
+
+`junocode_send` sends findings or a follow-up to the session,
+`junocode_cancel` ends the turn and keeps the session, `junocode_stop`
+shuts the instance's daemon down (it refuses while a turn runs unless
+`force`). Stop the instance when the job is done — otherwise its daemon
+stays up — and reuse the same `name` for the next job in that workspace.
