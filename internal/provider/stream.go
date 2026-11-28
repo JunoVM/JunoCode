@@ -21,7 +21,8 @@ import (
 // pump with pre-content retry and mid-stream Restart.
 
 // doRetry sends hr (body b) and retries transport errors and retryable
-// statuses with the usual backoff; Retry-After is honoured on 429.
+// statuses with the usual backoff; Retry-After (delay-seconds or HTTP-date)
+// is honoured on 429/503/529.
 func doRetry(ctx context.Context, c *http.Client, hr *http.Request, b []byte) (*http.Response, error) {
 	for try := 0; ; try++ {
 		hr.Body = io.NopCloser(bytes.NewReader(b))
@@ -41,9 +42,9 @@ func doRetry(ctx context.Context, c *http.Client, hr *http.Request, b []byte) (*
 				return nil, fmt.Errorf("provider: HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
 			}
 			wait = retryDelays[try]
-			if resp.StatusCode == 429 {
-				if s, e := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After"))); e == nil && s >= 0 {
-					wait = min(time.Duration(s)*time.Second, maxRetryWait)
+			if retryAfterStatus(resp.StatusCode) {
+				if d, ok := retryAfter(resp.Header, time.Now()); ok {
+					wait = d
 				}
 			}
 		}
@@ -201,4 +202,35 @@ func pump(ctx context.Context, idleD time.Duration, post func(context.Context) (
 		}
 	}()
 	return ch, nil
+}
+
+// retryAfter reads a Retry-After header: delay-seconds or an HTTP-date
+// (relative to now). It returns false when the header is absent, malformed
+// or negative; the result is capped at maxRetryWait.
+func retryAfter(h http.Header, now time.Time) (time.Duration, bool) {
+	s := strings.TrimSpace(h.Get("Retry-After"))
+	if s == "" {
+		return 0, false
+	}
+	if n, err := strconv.Atoi(s); err == nil {
+		if n < 0 {
+			return 0, false
+		}
+		return min(time.Duration(n)*time.Second, maxRetryWait), true
+	}
+	t, err := http.ParseTime(s)
+	if err != nil {
+		return 0, false
+	}
+	d := t.Sub(now)
+	if d < 0 {
+		d = 0
+	}
+	return min(d, maxRetryWait), true
+}
+
+// retryAfterStatus reports the statuses whose Retry-After doRetry honours:
+// 429, 503 and 529.
+func retryAfterStatus(c int) bool {
+	return c == 429 || c == 503 || c == 529
 }
