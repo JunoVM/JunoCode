@@ -188,6 +188,7 @@ func (a *Agent) toolset() []*tool {
 				return "", "", func(ctx context.Context) (string, error) { return a.readFile(ctx, r.Path, r.Offset, r.Limit) }, nil
 			},
 		},
+		a.viewImageTool(),
 		{
 			name:   "write",
 			desc:   "Create a new file of the workspace, or replace one entirely; parent directories are created. For changes to an existing file use edit instead, which keeps the rest of the file intact.",

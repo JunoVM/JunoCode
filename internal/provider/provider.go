@@ -20,6 +20,15 @@ type Message struct {
 	// ReasoningBlocks are the thinking blocks of an assistant turn, exact
 	// JSON, sent back unchanged by the provider that produced them.
 	ReasoningBlocks []json.RawMessage `json:"reasoning_blocks,omitempty"`
+	// Images ride with a tool result (view_image); providers send them as
+	// image parts after it.
+	Images []Image `json:"images,omitempty"`
+}
+
+// Image is one picture for the model; Data is base64.
+type Image struct {
+	Mime string `json:"mime"`
+	Data string `json:"data"`
 }
 
 // Tool describes a function the model may call; Parameters is a JSON schema.

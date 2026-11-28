@@ -122,8 +122,8 @@ func ctxAgent(t *testing.T, p provider.Provider) (*agent.Agent, *txLog) {
 
 // fixedOverhead is the system prompt plus tool defs, in bytes.
 const (
-	fixedOverhead = 6700
-	ctxWindow     = 10300 // the window grew with the tool defs
+	fixedOverhead = 7200
+	ctxWindow     = 10800 // the window grew with the tool defs
 )
 
 // tokens is a full recount of a request at 3 bytes per token, mirroring the

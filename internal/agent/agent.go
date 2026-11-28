@@ -153,6 +153,8 @@ type Agent struct {
 	// diffs is the change preview of the call being prepared: the approval
 	// and tool_result records carry it, then it is dropped.
 	diffs map[string]string
+	// images are what view_image loaded for a call, attached to its result
+	images map[string][]provider.Image
 	// outMu guards lastID/lastName/lastOut: the full output of the last
 	// tool (top-level agent only), which Ctrl-O fetches.
 	outMu    sync.Mutex
@@ -178,7 +180,7 @@ func New(cfg Config) *Agent {
 	if cfg.ContextReserve <= 0 {
 		cfg.ContextReserve = 16000
 	}
-	a := &Agent{cfg: cfg, approve: map[string]string{}, pend: map[string]*pending{}, diffs: map[string]string{},
+	a := &Agent{cfg: cfg, approve: map[string]string{}, pend: map[string]*pending{}, diffs: map[string]string{}, images: map[string][]provider.Image{},
 		jobs: map[int]*bgJob{}}
 	a.bgCtx, a.bgCancel = context.WithCancel(context.Background())
 	if cfg.Pool != nil {
@@ -568,7 +570,8 @@ loop:
 				content += fmt.Sprintf("\n[this exact call returned this exact result %d times in a row: "+
 					"repeating it will not change anything; change approach or finish and report]", a.loopN)
 			}
-			a.msgs = append(a.msgs, provider.Message{Role: "tool", ToolCallID: c.ID, Content: content})
+			a.msgs = append(a.msgs, provider.Message{Role: "tool", ToolCallID: c.ID, Content: content, Images: a.images[c.ID]})
+			delete(a.images, c.ID)
 			if a.loopN >= loopStop {
 				reason, final = "loop", fmt.Sprintf("stopped: %s repeated %d times with the same result", c.Name, a.loopN)
 				a.rec("error", map[string]any{"error": final})

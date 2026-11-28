@@ -89,9 +89,19 @@ type wireCall struct {
 	} `json:"function"`
 }
 
+type oPart struct {
+	Type     string `json:"type"`
+	Text     string `json:"text,omitempty"`
+	ImageURL *oURL  `json:"image_url,omitempty"`
+}
+
+type oURL struct {
+	URL string `json:"url"`
+}
+
 type wireMsg struct {
 	Role       string     `json:"role"`
-	Content    *string    `json:"content,omitempty"`
+	Content    any        `json:"content,omitempty"` // *string or []oPart
 	ToolCalls  []wireCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
 	Reasoning  string     `json:"reasoning_content,omitempty"`
@@ -131,6 +141,14 @@ func (o *OpenAI) body(req Request, stream bool) ([]byte, error) {
 			w.ToolCalls = append(w.ToolCalls, wc)
 		}
 		msgs = append(msgs, w)
+		if len(m.Images) > 0 {
+			// tool messages carry text only: the images follow as a user turn
+			parts := []oPart{{Type: "text", Text: "image from tool call " + m.ToolCallID}}
+			for _, im := range m.Images {
+				parts = append(parts, oPart{Type: "image_url", ImageURL: &oURL{"data:" + im.Mime + ";base64," + im.Data}})
+			}
+			msgs = append(msgs, wireMsg{Role: "user", Content: parts})
+		}
 	}
 	if o.CacheTTL != "" {
 		mark := &aCache{Type: "ephemeral", TTL: o.CacheTTL}

@@ -60,6 +60,7 @@ type aBlock struct {
 	Input        json.RawMessage `json:"input,omitempty"`
 	ToolUseID    string          `json:"tool_use_id,omitempty"`
 	Content      string          `json:"content,omitempty"`
+	Source       *aSource        `json:"source,omitempty"`
 	CacheControl *aCache         `json:"cache_control,omitempty"`
 	// raw keeps a block byte-for-byte as the provider sent it (thinking
 	// blocks replayed to the API); when set it marshals as itself.
@@ -73,6 +74,12 @@ func (b aBlock) MarshalJSON() ([]byte, error) {
 	}
 	type plain aBlock
 	return json.Marshal(plain(b))
+}
+
+type aSource struct {
+	Type      string `json:"type"`
+	MediaType string `json:"media_type"`
+	Data      string `json:"data"`
 }
 
 type aMsg struct {
@@ -168,6 +175,9 @@ func (a *Anthropic) body(req Request, stream bool) ([]byte, error) {
 		case "tool":
 			// results lead the user turn they belong to
 			add("user", aBlock{Type: "tool_result", ToolUseID: m.ToolCallID, Content: m.Content})
+			for _, im := range m.Images {
+				add("user", aBlock{Type: "image", Source: &aSource{"base64", im.Mime, im.Data}})
+			}
 		case "assistant":
 			for _, rb := range m.ReasoningBlocks {
 				add("assistant", aBlock{raw: rb})
