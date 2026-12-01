@@ -6,7 +6,7 @@ JUNO_INIT ?= $(CURDIR)/.testbin/juno-init
 JUNOVM_DIR ?= $(CURDIR)/../junovm
 XDLINKER_DIR ?= $(CURDIR)/../xdlinker
 
-.PHONY: build test test-it eval fuzz vet clean plugin bin/junocode-mcp check-plugin juno
+.PHONY: build test test-it eval fuzz vet clean plugin bin/junocode-mcp bin/juno-mcp check-plugin juno
 
 build:
 	$(GO) build -o bin/ ./cmd/...
@@ -19,9 +19,14 @@ bin/junocode-mcp:
 
 # the Claude Code plugin in plugin/: the MCP server is all it needs built;
 # junocoded (which spawn starts) comes from `make build`, JUNOCODE_BIN or PATH
-plugin: bin/junocode-mcp
+# the juno plugin's MCP server, over the juno CLI
+bin/juno-mcp:
+	$(GO) build -o bin/juno-mcp ./cmd/juno-mcp
+
+plugin: bin/junocode-mcp bin/juno-mcp
 	ln -sfn ../bin plugin/bin
-	@echo "load: claude --plugin-dir $(CURDIR)/plugin"
+	ln -sfn ../bin plugin-juno/bin
+	@echo "load: claude --plugin-dir $(CURDIR)/plugin --plugin-dir $(CURDIR)/plugin-juno"
 
 vet:
 	$(GO) vet ./...
@@ -59,4 +64,4 @@ eval:
 
 # check-plugin: every JSON file in the plugin and integrations directories parses
 check-plugin:
-	@find plugin integrations -name '*.json' -exec python3 -m json.tool {} /dev/null \; -print
+	@find plugin plugin-juno integrations -name '*.json' -exec python3 -m json.tool {} /dev/null \; -print

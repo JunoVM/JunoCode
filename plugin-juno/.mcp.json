@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "juno": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/juno-mcp"
+    }
+  }
+}

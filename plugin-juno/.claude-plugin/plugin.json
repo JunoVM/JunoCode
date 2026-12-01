@@ -1,0 +1,9 @@
+{
+  "name": "juno",
+  "version": "0.1.0",
+  "description": "Run commands in juno cells: rootless, no network by default, resource-capped.",
+  "author": {
+    "name": "Dario Casalinuovo"
+  },
+  "keywords": ["juno", "sandbox", "cell", "mcp"]
+}

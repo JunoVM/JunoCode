@@ -7,3 +7,4 @@ eval/results.json
 .queue-*
 vmkey*
 plugin/bin
+plugin-juno/bin
