@@ -141,8 +141,9 @@ func hostSecrets() string {
 }
 
 // findJunoBin resolves the juno binary: JUNO_BIN, then the instance config,
-// then PATH. It must exist and be executable, or spawn fails before
-// anything starts.
+// then juno next to the MCP executable (where `make juno` puts it), then
+// PATH. It must exist and be executable, or spawn fails before anything
+// starts.
 func findJunoBin(cfgPath string) (string, error) {
 	var cfg store.Config
 	if b, err := os.ReadFile(cfgPath); err == nil {
@@ -156,6 +157,11 @@ func findJunoBin(cfgPath string) (string, error) {
 			return b, nil
 		}
 		return "", fmt.Errorf("juno-bin %s is missing or not executable (set JUNO_BIN)", b)
+	}
+	if exe, err := os.Executable(); err == nil {
+		if b := filepath.Join(filepath.Dir(exe), "juno"); isExecutable(b) {
+			return b, nil
+		}
 	}
 	if b, err := exec.LookPath("juno"); err == nil {
 		return b, nil

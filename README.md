@@ -15,6 +15,7 @@ The provider in C1 is `mock` (scripted from a JSON file). The OpenAI-compatible 
 Go 1.24, standard library only; `juno.local/junogo` comes from `../junovm/go` through a `replace`.
 
     make build        # bin/junocode, bin/junocoded (and the bin/juno-shell compat symlink)
+    make juno         # a diversified bin/juno and bin/juno-init, fresh seed per build (needs ../junovm and ../xdlinker); the MCP server finds it next to itself
     make plugin       # bin/junocode-mcp, the server the Claude Code plugin loads
     make test         # unit tests, no juno needed
     make test-it      # integration tests: real cells; needs juno and juno-init

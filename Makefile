@@ -3,8 +3,10 @@
 GO ?= go
 JUNO_BIN ?= $(CURDIR)/.testbin/juno
 JUNO_INIT ?= $(CURDIR)/.testbin/juno-init
+JUNOVM_DIR ?= $(CURDIR)/../junovm
+XDLINKER_DIR ?= $(CURDIR)/../xdlinker
 
-.PHONY: build test test-it eval fuzz vet clean plugin bin/junocode-mcp check-plugin
+.PHONY: build test test-it eval fuzz vet clean plugin bin/junocode-mcp check-plugin juno
 
 build:
 	$(GO) build -o bin/ ./cmd/...
@@ -34,6 +36,17 @@ test-it:
 fuzz:
 	$(GO) test ./internal/daemon -run '^$$' -fuzz FuzzProtocol -fuzztime 20s
 	$(GO) test ./internal/shell -run '^$$' -fuzz FuzzFeed -fuzztime 10s
+
+# a diversified juno and juno-init in bin/, where the MCP server finds them
+# (juno looks for juno-init in its own directory). Each `make juno` gives a
+# layout unique to this build; the seed is never stored. junovm is cleaned
+# first so no object of an earlier layout is reused.
+juno:
+	$(MAKE) -C $(XDLINKER_DIR)
+	$(MAKE) -C $(JUNOVM_DIR) clean
+	$(MAKE) -C $(JUNOVM_DIR) diverse XDLINKER_BIN=$(XDLINKER_DIR)/build
+	mkdir -p bin
+	cp $(JUNOVM_DIR)/build/juno $(JUNOVM_DIR)/build/juno-init bin/
 
 clean:
 	$(GO) clean -testcache

@@ -22,8 +22,10 @@ The instance's config inherits the provider from the host's
 `~/.config/junocode/config`, so that config must name a working provider.
 `junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
 then `JUNOCODE_BIN`, then `PATH`, and `juno` through `JUNO_BIN`, `juno-bin`
-in the config, or `PATH`; `make build` in the junocode tree puts both
-binaries in `bin/`. `junocode_list` shows what is already there. Ask the
+in the config, next to the MCP server, or `PATH`; `make build` in the
+junocode tree puts `junocoded` in `bin/`, and `make juno` builds a
+diversified `juno` there (needs `../junovm` and `../xdlinker` checkouts).
+`junocode_list` shows what is already there. Ask the
 user before the first spawn: a run spends that provider's tokens.
 
 ## Starting a run
