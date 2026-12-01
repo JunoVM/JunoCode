@@ -187,7 +187,7 @@ func readTranscript(dir string) ([]json.RawMessage, error) {
 func (s *Session) ResumeRebuild(ctx context.Context, env *Env) error {
 	s.resumeMu.Lock()
 	defer s.resumeMu.Unlock()
-	if s.ag != nil {
+	if s.agent() != nil {
 		return nil
 	}
 	if s.resumeFailed {
@@ -282,9 +282,9 @@ func (s *Session) ResumeRebuild(ctx context.Context, env *Env) error {
 	m := s.meta
 	s.mu.Unlock()
 	s.touch()
-	s.sb = jsb
-	s.ag = ag
-	s.tx = tx
+	s.mu.Lock()
+	s.sb, s.ag, s.tx = jsb, ag, tx
+	s.mu.Unlock()
 	if err := env.Dirs.SaveMeta(m); err != nil {
 		s.resumeFailed = true
 		ag.Cancel()

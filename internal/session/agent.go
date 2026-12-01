@@ -332,7 +332,7 @@ func (s *Session) killAgent(shutdown bool) error {
 func (s *Session) StopIdle(idle time.Duration) bool {
 	s.resumeMu.Lock()
 	defer s.resumeMu.Unlock()
-	if s.ag == nil || !s.Running() || s.attached.Load() || s.ag.Busy() || len(s.ag.Pending()) > 0 ||
+	if s.agent() == nil || !s.Running() || s.attached.Load() || s.agent().Busy() || len(s.agent().Pending()) > 0 ||
 		time.Since(s.activity()) < idle {
 		return false
 	}
@@ -351,20 +351,20 @@ func (s *Session) stopAgent(shutdown bool, state string) error {
 	s.meta.State = state
 	m := s.meta
 	s.mu.Unlock()
-	s.ag.Cancel()
-	s.ag.Wait()
-	s.ag.Close()
-	if s.sb != nil {
-		s.sb.mu.Lock()
-		names := append([]string{s.sb.cell}, s.sb.names...)
-		s.sb.mu.Unlock()
+	s.agent().Cancel()
+	s.agent().Wait()
+	s.agent().Close()
+	if s.sandbox() != nil {
+		s.sandbox().mu.Lock()
+		names := append([]string{s.sandbox().cell}, s.sandbox().names...)
+		s.sandbox().mu.Unlock()
 		for _, n := range names {
-			s.sb.remove(n)
+			s.sandbox().remove(n)
 		}
 	}
 	s.env.Dirs.SaveMeta(m)
-	s.tx.Add("exit", map[string]any{"state": m.State})
-	s.tx.Close()
+	s.transcript().Add("exit", map[string]any{"state": m.State})
+	s.transcript().Close()
 	select {
 	case <-s.done:
 	default:
@@ -489,11 +489,11 @@ func mergeApprove(a, b map[string]string) map[string]string {
 }
 
 // Ready reports whether the agent exists (a stored session resumes lazily).
-func (s *Session) Ready() bool { return s.ag != nil }
+func (s *Session) Ready() bool { return s.agent() != nil }
 
 // needAgent checks the session; a stored agent session is resumed first.
 func (s *Session) needAgent() error {
-	if s.ag == nil {
+	if s.agent() == nil {
 		if err := s.resume(context.Background()); err != nil {
 			return err
 		}
@@ -510,7 +510,7 @@ func (s *Session) Send(text string) error {
 	if err := s.needAgent(); err != nil {
 		return err
 	}
-	if err := s.ag.Send(text); err != nil {
+	if err := s.agent().Send(text); err != nil {
 		return &proto.Error{Code: proto.ErrBusy, Msg: err.Error()}
 	}
 	return nil
@@ -521,7 +521,7 @@ func (s *Session) Compact() error {
 	if err := s.needAgent(); err != nil {
 		return err
 	}
-	if err := s.ag.Compact(); err != nil {
+	if err := s.agent().Compact(); err != nil {
 		return &proto.Error{Code: proto.ErrBusy, Msg: err.Error()}
 	}
 	return nil
@@ -532,7 +532,7 @@ func (s *Session) Cancel() error {
 	if err := s.needAgent(); err != nil {
 		return err
 	}
-	s.ag.Cancel()
+	s.agent().Cancel()
 	return nil
 }
 
@@ -542,7 +542,7 @@ func (s *Session) Answer(id, decision string) error {
 	if err := s.needAgent(); err != nil {
 		return err
 	}
-	if err := s.ag.Answer(id, decision); err != nil {
+	if err := s.agent().Answer(id, decision); err != nil {
 		return &proto.Error{Code: proto.ErrInvalid, Msg: err.Error()}
 	}
 	return nil
@@ -550,20 +550,20 @@ func (s *Session) Answer(id, decision string) error {
 
 // Wait blocks until the running turn has ended (tests).
 func (s *Session) Wait() {
-	if s.ag != nil {
-		s.ag.Wait()
+	if s.agent() != nil {
+		s.agent().Wait()
 	}
 }
 
 // LastOutput is the full output of the last tool the model ran (agent
 // sessions only): its id, its name and up to 256 KiB of output.
 func (s *Session) LastOutput() (string, string, string, error) {
-	if s.ag == nil {
+	if s.agent() == nil {
 		if err := s.resume(context.Background()); err != nil {
 			return "", "", "", err
 		}
 	}
-	id, name, out := s.ag.LastOutput()
+	id, name, out := s.agent().LastOutput()
 	return id, name, out, nil
 }
 

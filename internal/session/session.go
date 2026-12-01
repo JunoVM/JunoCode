@@ -311,7 +311,7 @@ func Create(ctx context.Context, env *Env, p CreateParams) (*Session, error) {
 		s.abort()
 		return nil, err
 	}
-	s.tx.Add("created", map[string]any{"cwd": cwd, "cell": s.meta.Cell, "policy": policy})
+	s.transcript().Add("created", map[string]any{"cwd": cwd, "cell": s.meta.Cell, "policy": policy})
 	go s.readLoop()
 	go s.wait()
 	env.emit(id, "session.created", nil)
@@ -323,7 +323,7 @@ func (s *Session) abort() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	s.env.Juno.Remove(ctx, s.meta.Cell, true)
-	s.tx.Close()
+	s.transcript().Close()
 	os.RemoveAll(s.env.Dirs.Session(s.meta.ID))
 }
 
@@ -384,9 +384,7 @@ func (s *Session) touch() { s.lastAct.Store(time.Now().Unix()) }
 // record (tool results and replies count as activity).
 func (s *Session) activity() time.Time {
 	t := time.Unix(s.lastAct.Load(), 0)
-	s.mu.Lock()
-	tx := s.tx
-	s.mu.Unlock()
+	tx := s.transcript()
 	if tx != nil && tx.Last().After(t) {
 		t = tx.Last()
 	}
@@ -474,7 +472,7 @@ func (s *Session) marks(ms []shell.Mark) {
 		data := map[string]any{"mark": string(m.Kind)}
 		if m.Kind == 'D' {
 			data["exit"] = m.Exit
-			s.tx.Add("command", map[string]any{"exit": m.Exit, "cwd": s.tr.State().Cwd})
+			s.transcript().Add("command", map[string]any{"exit": m.Exit, "cwd": s.tr.State().Cwd})
 		}
 		s.env.emit(s.meta.ID, "prompt", data)
 	}
@@ -505,7 +503,7 @@ func (s *Session) dropLocked(a *net.UnixConn) {
 	a.Close()
 	s.att = nil
 	s.attached.Store(false)
-	s.tx.Add("detach", nil)
+	s.transcript().Add("detach", nil)
 	s.env.emit(s.meta.ID, "session.detached", nil)
 }
 
@@ -533,13 +531,13 @@ func (s *Session) wait() {
 		cancelAsk()
 	}
 	s.env.Dirs.SaveMeta(m)
-	s.tx.Add("exit", map[string]any{"status": int(st), "state": m.State})
+	s.transcript().Add("exit", map[string]any{"status": int(st), "state": m.State})
 	s.outMu.Lock()
 	if s.att != nil {
 		s.dropLocked(s.att)
 	}
 	s.outMu.Unlock()
-	s.tx.Close()
+	s.transcript().Close()
 	close(s.done)
 	s.env.emit(m.ID, "session.exited", map[string]any{"status": int(st), "state": m.State})
 }
@@ -562,7 +560,7 @@ func (s *Session) Kill(shutdown bool) error {
 	if !s.Running() {
 		return nil
 	}
-	if s.ag != nil {
+	if s.agent() != nil {
 		return s.killAgent(shutdown)
 	}
 	s.mu.Lock()
@@ -677,7 +675,7 @@ func (s *Session) Attach(rows, cols int) (*os.File, error) {
 		s.setSize(rows, cols+1) // make the program repaint
 		s.setSize(rows, cols)
 	}
-	s.tx.Add("attach", nil)
+	s.transcript().Add("attach", nil)
 	s.env.emit(s.meta.ID, "session.attached", nil)
 	go s.inputLoop(uc)
 	return theirs, nil
@@ -806,7 +804,7 @@ func (s *Session) Ask(ctx context.Context, text string, emit func(provider.Chunk
 		Tools:    []provider.Tool{provider.ProposeTool},
 		Session:  s.meta.ID,
 	}
-	tx := s.tx
+	tx := s.transcript()
 	if tx == nil {
 		if t, err := s.env.Dirs.OpenTranscript(s.meta.ID); err == nil {
 			defer t.Close()
@@ -929,13 +927,32 @@ func (s *Session) SetModel(spec string) error {
 	s.meta.Model = spec
 	m := s.meta
 	s.mu.Unlock()
-	if s.ag != nil {
-		s.ag.SetModel(spec)
-		s.ag.SetWindow(s.env.Cfg.Window(spec))
+	if s.agent() != nil {
+		s.agent().SetModel(spec)
+		s.agent().SetWindow(s.env.Cfg.Window(spec))
 	}
 	if err := s.env.Dirs.SaveMeta(m); err != nil {
 		return &proto.Error{Code: proto.ErrIO, Msg: err.Error()}
 	}
 	s.env.emit(m.ID, "session.model", map[string]any{"model": spec})
 	return nil
+}
+
+// agent, sandbox and transcript read the resume-swapped fields under s.mu.
+func (s *Session) agent() *agent.Agent {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ag
+}
+
+func (s *Session) sandbox() *junoSandbox {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sb
+}
+
+func (s *Session) transcript() *store.Transcript {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tx
 }

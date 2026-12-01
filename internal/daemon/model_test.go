@@ -29,12 +29,13 @@ func TestSetModelAndModelsList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, dirs := startServer(t, cfg)
+	s, dirs := startServer(t, cfg, func(s *Server) {
+		s.env.NewSandbox = func(id, cwd string) (agent.Sandbox, agent.Spawner) {
+			l := agenttest.Local{Dir: cwd}
+			return l, l
+		}
+	})
 	ws := t.TempDir()
-	s.env.NewSandbox = func(id, cwd string) (agent.Sandbox, agent.Spawner) {
-		l := agenttest.Local{Dir: cwd}
-		return l, l
-	}
 	c, err := proto.Dial(dirs.Socket())
 	if err != nil {
 		t.Fatal(err)

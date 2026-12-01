@@ -54,7 +54,8 @@ func isolate(t testing.TB) store.Dirs {
 	return dirs
 }
 
-func startServer(t *testing.T, cfg store.Config) (*Server, store.Dirs) {
+// startServer runs a daemon; pre adjusts it before it serves (no race with Serve).
+func startServer(t *testing.T, cfg store.Config, pre ...func(*Server)) (*Server, store.Dirs) {
 	dirs := isolate(t)
 	s, err := New(dirs, cfg)
 	if err != nil {
@@ -62,6 +63,9 @@ func startServer(t *testing.T, cfg store.Config) (*Server, store.Dirs) {
 	}
 	if err := s.Listen(); err != nil {
 		t.Fatal(err)
+	}
+	for _, f := range pre {
+		f(s)
 	}
 	go s.Serve()
 	t.Cleanup(s.Close)

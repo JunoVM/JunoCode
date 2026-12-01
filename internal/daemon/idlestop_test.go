@@ -88,9 +88,11 @@ func TestIdleStopAndResume(t *testing.T) {
 }
 
 func TestIdleStopSkipsBusy(t *testing.T) {
-	s, _, c, id := storeAgentSeeds(t, "IDLE2")
-	bp := &blockProv{Provider: s.env.Prov, release: make(chan struct{})}
-	s.env.Prov = bp
+	bp := &blockProv{release: make(chan struct{})}
+	s, _, c, id := storeAgentSeeds(t, "IDLE2", func(s *Server) {
+		bp.Provider = s.env.Prov
+		s.env.Prov = bp
+	})
 	if _, _, err := c.Call(proto.Request{Op: "agent.send", Session: id, Text: "slow"}); err != nil {
 		t.Fatal(err)
 	}

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 // fakeDaemon answers the hello, then every op from its table; ops missing
 // from it come back as UNKNOWN_OP, as an old daemon would.
 type fakeDaemon struct {
+	mu    sync.Mutex // guards ops and conns
 	ops   map[string]func(req proto.Request) proto.Reply
 	sock  string
 	ln    net.Listener
@@ -43,6 +45,8 @@ func startFakeDaemon(t *testing.T, root string) *fakeDaemon {
 	f := &fakeDaemon{sock: d.Socket(), ln: ln}
 	t.Cleanup(func() {
 		ln.Close()
+		f.mu.Lock()
+		defer f.mu.Unlock()
 		for _, c := range f.conns {
 			c.Close()
 		}
@@ -53,6 +57,8 @@ func startFakeDaemon(t *testing.T, root string) *fakeDaemon {
 
 // on registers the reply for one op.
 func (f *fakeDaemon) on(op string, h func(req proto.Request) proto.Reply) *fakeDaemon {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.ops == nil {
 		f.ops = map[string]func(proto.Request) proto.Reply{}
 	}
@@ -66,7 +72,9 @@ func (f *fakeDaemon) serve() {
 		if err != nil {
 			return
 		}
+		f.mu.Lock()
 		f.conns = append(f.conns, c)
+		f.mu.Unlock()
 		go f.conn(c)
 	}
 }
@@ -95,7 +103,10 @@ func (f *fakeDaemon) conn(c net.Conn) {
 		if json.Unmarshal(body, &req) != nil {
 			return
 		}
-		if p, ok := f.ops[req.Op]; ok {
+		f.mu.Lock()
+		p, ok := f.ops[req.Op]
+		f.mu.Unlock()
+		if ok {
 			r := p(req)
 			r.ID, r.OK = req.ID, true
 			f.frame(c, r)

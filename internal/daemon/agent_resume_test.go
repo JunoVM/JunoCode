@@ -25,7 +25,7 @@ import (
 // resumeServer starts a daemon over the fake juno with an echo mock (its
 // reply quotes the whole request, so a test sees the context sent) and the
 // on-host sandbox.
-func resumeServer(t *testing.T) (*Server, store.Dirs, *proto.Client) {
+func resumeServer(t *testing.T, pre ...func(*Server)) (*Server, store.Dirs, *proto.Client) {
 	t.Helper()
 	f := newFakeJuno(t)
 	cfg := routeCfg(t, f)
@@ -38,12 +38,15 @@ func resumeServer(t *testing.T) (*Server, store.Dirs, *proto.Client) {
 	if err := s.Listen(); err != nil {
 		t.Fatal(err)
 	}
-	go s.Serve()
-	t.Cleanup(s.Close)
 	s.env.NewSandbox = func(id, cwd string) (agent.Sandbox, agent.Spawner) {
 		l := agenttest.Local{Dir: cwd}
 		return l, l
 	}
+	for _, f := range pre {
+		f(s)
+	}
+	go s.Serve()
+	t.Cleanup(s.Close)
 	c, err := proto.Dial(dirs.Socket())
 	if err != nil {
 		t.Fatal(err)
@@ -73,9 +76,9 @@ func writeAgentTranscript(t *testing.T, dirs store.Dirs, m store.Meta, marker st
 
 // storeAgentSeeds a stored agent session, as a previous daemon would have
 // left it, and restarts the daemon over it.
-func storeAgentSeeds(t *testing.T, marker string) (*Server, store.Dirs, *proto.Client, string) {
+func storeAgentSeeds(t *testing.T, marker string, pre ...func(*Server)) (*Server, store.Dirs, *proto.Client, string) {
 	t.Helper()
-	s, dirs, c := resumeServer(t)
+	s, dirs, c := resumeServer(t, pre...)
 	m := store.Meta{ID: store.NewID(), Kind: "agent", Cwd: t.TempDir(),
 		State: "exited", Created: 1, Cell: "jc-x"}
 	m.Cell = "jc-" + m.ID
@@ -84,7 +87,10 @@ func storeAgentSeeds(t *testing.T, marker string) (*Server, store.Dirs, *proto.C
 	}
 	writeAgentTranscript(t, dirs, m, marker)
 	// a daemon restart keeps the stored record; the session joins this one
-	s.sessions[m.ID] = session.Load(s.env, m)
+	ld := session.Load(s.env, m)
+	s.mu.Lock()
+	s.sessions[m.ID] = ld
+	s.mu.Unlock()
 	return s, dirs, c, m.ID
 }
 
@@ -212,7 +218,10 @@ func TestStoredShellRefusesAgentOps(t *testing.T) {
 	if err := dirs.SaveMeta(m); err != nil {
 		t.Fatal(err)
 	}
-	s.sessions[m.ID] = session.Load(s.env, m)
+	ld := session.Load(s.env, m)
+	s.mu.Lock()
+	s.sessions[m.ID] = ld
+	s.mu.Unlock()
 	for _, op := range []string{"agent.send", "agent.compact", "agent.transcript"} {
 		req := proto.Request{Op: op, Session: m.ID, Text: "hi"}
 		_, _, err := c.Call(req)
