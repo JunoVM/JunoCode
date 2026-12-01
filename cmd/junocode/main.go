@@ -197,10 +197,30 @@ func runShell(args []string) error {
 // and the session's cells.
 func listLine(s proto.Info) string {
 	line := fmt.Sprintf("%s  %-8s  %-8s  %s", s.ID, s.State, s.Prompt, s.Dir)
+	if s.LastActive > 0 {
+		line += "  " + ago(s.LastActive)
+	}
 	if len(s.CellNames) > 0 {
 		line += "  " + strings.Join(s.CellNames, " ")
 	}
 	return line
+}
+
+// ago renders a unix time as an age such as "5m ago".
+func ago(unix int64) string {
+	d := time.Since(time.Unix(unix, 0)).Round(time.Second)
+	if d < 0 {
+		d = 0
+	}
+	switch {
+	case d >= 48*time.Hour:
+		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
+	case d >= time.Hour:
+		return fmt.Sprintf("%dh ago", int(d.Hours()))
+	case d >= time.Minute:
+		return fmt.Sprintf("%dm ago", int(d.Minutes()))
+	}
+	return fmt.Sprintf("%ds ago", int(d.Seconds()))
 }
 
 func resolve(c *proto.Client, prefix string) (string, error) {

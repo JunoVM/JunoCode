@@ -281,6 +281,7 @@ func (s *Session) ResumeRebuild(ctx context.Context, env *Env) error {
 	s.meta.State = "running"
 	m := s.meta
 	s.mu.Unlock()
+	s.touch()
 	s.sb = jsb
 	s.ag = ag
 	s.tx = tx

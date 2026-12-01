@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestConfig(t *testing.T) {
@@ -251,6 +252,23 @@ func TestThinkingEffortConfig(t *testing.T) {
 		os.WriteFile(p, []byte(bad), 0o600)
 		if _, err := LoadConfig(p); err == nil {
 			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestSessionIdleStopConfig(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config")
+	for in, want := range map[string]time.Duration{"": 0, "0": 0, "30m": 30 * time.Minute, "90s": 90 * time.Second} {
+		os.WriteFile(p, []byte("session-idle-stop = "+in+"\n"), 0o600)
+		c, err := LoadConfig(p)
+		if err != nil || c.SessionIdleStop != want {
+			t.Fatalf("%q: %v %v", in, c.SessionIdleStop, err)
+		}
+	}
+	for _, bad := range []string{"soon", "-5m", "10"} {
+		os.WriteFile(p, []byte("session-idle-stop = "+bad+"\n"), 0o600)
+		if _, err := LoadConfig(p); err == nil {
+			t.Fatalf("accepted %q", bad)
 		}
 	}
 }

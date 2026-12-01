@@ -109,32 +109,33 @@ type ProfileModels struct {
 
 // Info describes a session.
 type Info struct {
-	ID        string                `json:"id"`
-	Kind      string                `json:"kind"`
-	State     string                `json:"state"` // running, exited
-	Cwd       string                `json:"cwd"`   // start directory
-	Dir       string                `json:"dir,omitempty"`
-	Prompt    string                `json:"prompt,omitempty"` // none, prompt, input, running
-	Exit      int                   `json:"exit"`             // last command status
-	Alt       bool                  `json:"alt"`
-	Chat      bool                  `json:"chat"`
-	Attached  bool                  `json:"attached"`
-	Created   int64                 `json:"created"`
-	Cell      string                `json:"cell,omitempty"`
-	CellNames []string              `json:"cell_names,omitempty"` // session.list: the session's cells that exist now
-	Status    int                   `json:"status"`               // shell wait status once exited
-	Busy      bool                  `json:"busy,omitempty"`       // agent: a turn runs
-	Pending   []PendingInfo         `json:"pending,omitempty"`
-	Model     string                `json:"model,omitempty"`      // agent: model name
-	CtxWin    int                   `json:"ctx_window,omitempty"` // agent: context window (tokens)
-	Elides    int                   `json:"elides,omitempty"`     // agent: old tool results elided
-	Compacts  int                   `json:"compacts,omitempty"`   // agent: history compactions
-	Stalls    int                   `json:"stalls,omitempty"`     // agent: streams resent after a stall
-	Cells     int                   `json:"cells,omitempty"`      // agent: child cells spawned
-	MaxCells  int                   `json:"max_cells,omitempty"`  // agent: child cell quota
-	Project   string                `json:"project,omitempty"`    // agent: instruction file loaded
-	Skills    []string              `json:"skills,omitempty"`     // agent: loaded skills, "name: description"
-	Usage     map[string]ModelUsage `json:"usage,omitempty"`      // agent: tokens per model
+	ID         string                `json:"id"`
+	Kind       string                `json:"kind"`
+	State      string                `json:"state"` // running, exited
+	Cwd        string                `json:"cwd"`   // start directory
+	Dir        string                `json:"dir,omitempty"`
+	Prompt     string                `json:"prompt,omitempty"` // none, prompt, input, running
+	Exit       int                   `json:"exit"`             // last command status
+	Alt        bool                  `json:"alt"`
+	Chat       bool                  `json:"chat"`
+	Attached   bool                  `json:"attached"`
+	Created    int64                 `json:"created"`
+	LastActive int64                 `json:"last_active,omitempty"` // unix seconds of the last activity
+	Cell       string                `json:"cell,omitempty"`
+	CellNames  []string              `json:"cell_names,omitempty"` // session.list: the session's cells that exist now
+	Status     int                   `json:"status"`               // shell wait status once exited
+	Busy       bool                  `json:"busy,omitempty"`       // agent: a turn runs
+	Pending    []PendingInfo         `json:"pending,omitempty"`
+	Model      string                `json:"model,omitempty"`      // agent: model name
+	CtxWin     int                   `json:"ctx_window,omitempty"` // agent: context window (tokens)
+	Elides     int                   `json:"elides,omitempty"`     // agent: old tool results elided
+	Compacts   int                   `json:"compacts,omitempty"`   // agent: history compactions
+	Stalls     int                   `json:"stalls,omitempty"`     // agent: streams resent after a stall
+	Cells      int                   `json:"cells,omitempty"`      // agent: child cells spawned
+	MaxCells   int                   `json:"max_cells,omitempty"`  // agent: child cell quota
+	Project    string                `json:"project,omitempty"`    // agent: instruction file loaded
+	Skills     []string              `json:"skills,omitempty"`     // agent: loaded skills, "name: description"
+	Usage      map[string]ModelUsage `json:"usage,omitempty"`      // agent: tokens per model
 }
 
 // Reply is one daemon frame: a reply (ok/err) or an event.

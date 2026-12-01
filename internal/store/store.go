@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"juno.local/junocode/internal/web"
@@ -141,8 +142,11 @@ type Config struct {
 	// DaemonIdleExit is the minutes an auto-started daemon lives with no
 	// sessions and no clients; 0 = never.
 	DaemonIdleExit int
-	ShowReasoning  string // off, summary (default) or full: what events carry
-	Spawn          string // "broker" (default, delegated children) or "sibling"
+	// SessionIdleStop stops the cell of an idle agent session after that
+	// long with no activity; 0 = off.
+	SessionIdleStop time.Duration
+	ShowReasoning   string // off, summary (default) or full: what events carry
+	Spawn           string // "broker" (default, delegated children) or "sibling"
 	// Web is "ask" (default) or "off" (no web_fetch, web_search or
 	// web_crawl); WebAllow lists domains (and their subdomains) fetched
 	// without asking.
@@ -323,6 +327,15 @@ func LoadConfig(path string) (Config, error) {
 				return c, fmt.Errorf("%s:%d: bad daemon-idle-exit", path, n)
 			}
 			c.DaemonIdleExit = i
+		case "session-idle-stop":
+			d := time.Duration(0)
+			if v != "" {
+				var err error
+				if d, err = time.ParseDuration(v); err != nil || d < 0 {
+					return c, fmt.Errorf("%s:%d: bad session-idle-stop", path, n)
+				}
+			}
+			c.SessionIdleStop = d
 		case "show-reasoning":
 			if v != "off" && v != "summary" && v != "full" {
 				return c, fmt.Errorf("%s:%d: show-reasoning must be off, summary or full", path, n)
@@ -490,7 +503,7 @@ type Meta struct {
 	Cwd     string `json:"cwd"`
 	Policy  string `json:"policy,omitempty"`
 	Cell    string `json:"cell"`
-	State   string `json:"state"` // running, exited
+	State   string `json:"state"` // running, exited, idle (cell stopped for idleness)
 	Created int64  `json:"created"`
 	Status  int    `json:"status"`
 	Model   string `json:"model,omitempty"` // PROFILE/MODEL set by session.set_model
@@ -570,9 +583,13 @@ func (d Dirs) LoadMetas() []Meta {
 
 // Transcript appends JSONL records to a session's transcript.jsonl.
 type Transcript struct {
-	mu sync.Mutex
-	f  *os.File
+	mu   sync.Mutex
+	f    *os.File
+	last atomic.Int64 // unix seconds of the last record
 }
+
+// Last is the time of the last record added through t.
+func (t *Transcript) Last() time.Time { return time.Unix(t.last.Load(), 0) }
 
 // OpenTranscript opens (creating, 0600) the transcript of session id.
 func (d Dirs) OpenTranscript(id string) (*Transcript, error) {
@@ -597,6 +614,7 @@ func (t *Transcript) Add(kind string, fields map[string]any) {
 	if err != nil {
 		return
 	}
+	t.last.Store(time.Now().Unix())
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if _, err := t.f.Write(append(b, '\n')); err != nil {

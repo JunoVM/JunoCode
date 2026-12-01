@@ -194,6 +194,7 @@ type Session struct {
 	outMu    sync.Mutex // orders output; guards att
 	att      *net.UnixConn
 	attached atomic.Bool
+	lastAct  atomic.Int64 // unix seconds of the last client-driven activity
 
 	readDone chan struct{}
 	done     chan struct{}
@@ -348,6 +349,9 @@ func Load(env *Env, m store.Meta) *Session {
 	s := &Session{env: env, meta: m, done: make(chan struct{}), readDone: make(chan struct{})}
 	close(s.done)
 	close(s.readDone)
+	if fi, err := os.Stat(filepath.Join(env.Dirs.Session(m.ID), "transcript.jsonl")); err == nil {
+		s.lastAct.Store(fi.ModTime().Unix())
+	}
 	if m.State == "running" {
 		s.meta.State = "exited"
 		env.Dirs.SaveMeta(s.meta)
@@ -373,6 +377,22 @@ func (s *Session) resume(ctx context.Context) error {
 	return s.ResumeRebuild(ctx, s.env)
 }
 
+// touch records client activity now.
+func (s *Session) touch() { s.lastAct.Store(time.Now().Unix()) }
+
+// activity is the later of the last client action and the last transcript
+// record (tool results and replies count as activity).
+func (s *Session) activity() time.Time {
+	t := time.Unix(s.lastAct.Load(), 0)
+	s.mu.Lock()
+	tx := s.tx
+	s.mu.Unlock()
+	if tx != nil && tx.Last().After(t) {
+		t = tx.Last()
+	}
+	return t
+}
+
 func (s *Session) ID() string { return s.meta.ID }
 
 // Running reports whether the shell is alive.
@@ -385,32 +405,32 @@ func (s *Session) Running() bool {
 // Info is the protocol description of the session.
 func (s *Session) Info() proto.Info {
 	s.mu.Lock()
-	m, chat := s.meta, s.chat
+	m, chat, ag := s.meta, s.chat, s.ag
 	s.mu.Unlock()
 	in := proto.Info{ID: m.ID, Kind: m.Kind, State: m.State, Cwd: m.Cwd, Dir: m.Cwd, Chat: chat,
-		Attached: s.attached.Load(), Created: m.Created, Cell: m.Cell, Status: m.Status}
-	if s.ag != nil {
-		in.Busy = s.ag.Busy()
-		in.Model, in.CtxWin, in.Cells, in.MaxCells = s.ag.Limits()
-		in.Elides, in.Compacts, in.Stalls = s.ag.ContextEvents()
-		for k, u := range s.ag.Usage() {
+		Attached: s.attached.Load(), Created: m.Created, LastActive: s.activity().Unix(), Cell: m.Cell, Status: m.Status}
+	if ag != nil {
+		in.Busy = ag.Busy()
+		in.Model, in.CtxWin, in.Cells, in.MaxCells = ag.Limits()
+		in.Elides, in.Compacts, in.Stalls = ag.ContextEvents()
+		for k, u := range ag.Usage() {
 			if in.Usage == nil {
 				in.Usage = map[string]proto.ModelUsage{}
 			}
 			in.Usage[k] = proto.ModelUsage{Prompt: u.Prompt, Completion: u.Completion, Cached: u.Cached,
 				CacheCreation: u.CacheCreation, Reasoning: u.Reasoning}
 		}
-		in.Project = s.ag.ProjectInstructions()
-		for _, k := range s.ag.Skills() {
+		in.Project = ag.ProjectInstructions()
+		for _, k := range ag.Skills() {
 			in.Skills = append(in.Skills, k.Name+": "+k.Desc)
 		}
-		for _, p := range s.ag.Pending() {
+		for _, p := range ag.Pending() {
 			in.Pending = append(in.Pending, proto.PendingInfo{ID: p.ID, Class: p.Class, Tool: p.Tool, Summary: p.Summary})
 		}
 	}
 	// a resumed agent session keeps the model of its record until the agent
 	// is rebuilt
-	if s.ag == nil && s.meta.Kind == "agent" {
+	if ag == nil && s.meta.Kind == "agent" {
 		in.Model = s.modelSpec()
 	}
 	if s.tr != nil && m.State == "running" {
@@ -631,6 +651,7 @@ func (s *Session) Attach(rows, cols int) (*os.File, error) {
 		s.Resize(rows, cols)
 	}
 
+	s.touch()
 	s.outMu.Lock()
 	if s.att != nil {
 		s.dropLocked(s.att)
@@ -689,6 +710,7 @@ func (s *Session) inputLoop(c *net.UnixConn) {
 
 // Detach closes the current attachment; the shell keeps running.
 func (s *Session) Detach() {
+	s.touch()
 	s.outMu.Lock()
 	if s.att != nil {
 		s.dropLocked(s.att)

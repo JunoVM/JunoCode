@@ -49,6 +49,7 @@ func run(cfgPath string, auto bool) error {
 	if err != nil {
 		return err
 	}
+	srv.SessionIdleStop = cfg.SessionIdleStop
 	if auto {
 		srv.IdleExit = time.Duration(cfg.DaemonIdleExit) * time.Minute
 	}

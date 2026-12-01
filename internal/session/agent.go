@@ -323,9 +323,32 @@ func workspaceUpper(m []string, withBuild bool) (string, error) {
 }
 
 func (s *Session) killAgent(shutdown bool) error {
+	return s.stopAgent(shutdown, "exited")
+}
+
+// StopIdle stops the cell of an agent session that has no client, no turn,
+// no pending approval and no activity for idle, keeping the record and the
+// transcript; the next agent op resumes it. It reports whether it stopped.
+func (s *Session) StopIdle(idle time.Duration) bool {
+	s.resumeMu.Lock()
+	defer s.resumeMu.Unlock()
+	if s.ag == nil || !s.Running() || s.attached.Load() || s.ag.Busy() || len(s.ag.Pending()) > 0 ||
+		time.Since(s.activity()) < idle {
+		return false
+	}
+	s.stopAgent(false, "idle")
+	// back to the stored shape: the next op rebuilds the agent
+	s.touch()
+	s.mu.Lock()
+	s.ag, s.sb, s.tx = nil, nil, nil
+	s.mu.Unlock()
+	return true
+}
+
+func (s *Session) stopAgent(shutdown bool, state string) error {
 	s.mu.Lock()
 	s.shutdown = shutdown
-	s.meta.State = "exited"
+	s.meta.State = state
 	m := s.meta
 	s.mu.Unlock()
 	s.ag.Cancel()
@@ -347,7 +370,11 @@ func (s *Session) killAgent(shutdown bool) error {
 	default:
 		close(s.done)
 	}
-	s.env.emit(m.ID, "session.exited", map[string]any{"status": 0, "state": m.State})
+	ev := "session.exited"
+	if state == "idle" {
+		ev = "session.idle_stopped"
+	}
+	s.env.emit(m.ID, ev, map[string]any{"status": 0, "state": m.State})
 	return nil
 }
 
@@ -479,6 +506,7 @@ func (s *Session) needAgent() error {
 
 // Send starts an agent turn.
 func (s *Session) Send(text string) error {
+	s.touch()
 	if err := s.needAgent(); err != nil {
 		return err
 	}
@@ -510,6 +538,7 @@ func (s *Session) Cancel() error {
 
 // Answer resolves a pending approval.
 func (s *Session) Answer(id, decision string) error {
+	s.touch()
 	if err := s.needAgent(); err != nil {
 		return err
 	}

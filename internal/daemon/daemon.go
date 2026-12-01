@@ -36,6 +36,10 @@ type Server struct {
 	// IdleExit, when > 0, ends the daemon after that long with no clients
 	// and no running sessions.
 	IdleExit time.Duration
+
+	// SessionIdleStop, when > 0, stops the cell of agent sessions idle that
+	// long (see session.StopIdle).
+	SessionIdleStop time.Duration
 	// Build is the id sent in the hello reply.
 	Build string
 	bus   *bus
@@ -237,6 +241,37 @@ func (s *Server) idleLoop() {
 	}
 }
 
+// stopIdleLoop periodically stops the cells of idle agent sessions.
+func (s *Server) stopIdleLoop() {
+	tick := s.SessionIdleStop / 4
+	if tick < 5*time.Millisecond {
+		tick = 5 * time.Millisecond
+	}
+	if tick > 30*time.Second {
+		tick = 30 * time.Second
+	}
+	t := time.NewTicker(tick)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.ctx.Done():
+			return
+		case <-t.C:
+		}
+		s.mu.Lock()
+		all := make([]*session.Session, 0, len(s.sessions))
+		for _, x := range s.sessions {
+			all = append(all, x)
+		}
+		s.mu.Unlock()
+		for _, x := range all {
+			if x.Ready() {
+				x.StopIdle(s.SessionIdleStop)
+			}
+		}
+	}
+}
+
 // shutdownOp ends the daemon when no session runs.
 func (s *Server) shutdownOp(c *proto.Conn, req proto.Request) bool {
 	s.mu.Lock()
@@ -256,6 +291,9 @@ func (s *Server) shutdownOp(c *proto.Conn, req proto.Request) bool {
 func (s *Server) Serve() error {
 	if s.IdleExit > 0 {
 		go s.idleLoop()
+	}
+	if s.SessionIdleStop > 0 {
+		go s.stopIdleLoop()
 	}
 	for {
 		uc, err := s.ln.AcceptUnix()
