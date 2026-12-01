@@ -29,7 +29,7 @@ const (
 	descSend    = `send text to a running agent (findings, "continue").`
 	descApprove = `answer a pending approval: yes (approve), no (deny) or always.`
 	descTail    = `the last N transcript entries of a session, trimmed: assistant text capped, tool results as summaries. kinds filters by record kind.`
-	descOutput  = `the full output of one tool call, by call id. Needs agent.tool_output, which the daemon carries from juno-shell part B; older daemons cannot answer it.`
+	descOutput  = `the full output of the session's last tool call; call_id must be that call's id.`
 	descCancel  = `cancel the running turn (the session stays).`
 	descStop    = `end the instance's sessions (kept on disk) and shut its daemon down; refuses while a turn runs unless force.`
 )
@@ -566,6 +566,11 @@ func toolSpawn(args json.RawMessage) (any, error) {
 	root, err := instancePath(p.Name)
 	if err != nil {
 		return nil, err
+	}
+	if !nameRe.MatchString(p.Name) { // a root given by path: list it later
+		if err := recordPathRoot(root); err != nil {
+			return nil, err
+		}
 	}
 	in, err := loadInstance(root)
 	if errors.Is(err, os.ErrNotExist) {

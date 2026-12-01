@@ -224,3 +224,30 @@ func TestSpawnBadConfigValue(t *testing.T) {
 		t.Errorf("bad max-steps: %v", err)
 	}
 }
+
+// A state root spawned by path is recorded and listed, once, while it still
+// looks like a root.
+func TestListPathRoots(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	t.Setenv("JUNOCODE_RUNS", t.TempDir()) // an empty runs dir
+	root := filepath.Join(t.TempDir(), "r1")
+	if err := os.MkdirAll(filepath.Join(root, "data", "junocode", "sessions"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(t.TempDir(), "gone")
+	for _, r := range []string{root, root, gone} {
+		if err := recordPathRoot(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := pathRoots(); len(got) != 2 {
+		t.Fatalf("recorded %v, want root and gone once each", got)
+	}
+	rows, err := instanceRows()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Name != root {
+		t.Fatalf("rows %+v, want only %s", rows, root)
+	}
+}

@@ -8,6 +8,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -287,10 +288,7 @@ type instanceRow struct {
 // read-only: the daemon is dialled, never started.
 func instanceRows() ([]instanceRow, error) {
 	ents, err := os.ReadDir(runsDir())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
+	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
 	var out []instanceRow
@@ -306,7 +304,67 @@ func instanceRows() ([]instanceRow, error) {
 		out = append(out, instanceRow{Name: in.Name, Workspace: in.Workspace,
 			Sessions: sessionsOf(root, in)})
 	}
+	// state roots spawned by path live outside the runs dir
+	for _, root := range pathRoots() {
+		if !looksLikeRoot(root) {
+			continue
+		}
+		row := instanceRow{Name: root}
+		in, _ := loadInstance(root)
+		if in != nil {
+			row.Workspace = in.Workspace
+		}
+		row.Sessions = sessionsOf(root, in)
+		out = append(out, row)
+	}
 	return out, nil
+}
+
+// rootsFile records the state roots junocode_spawn was given by path, one
+// absolute path per line.
+func rootsFile() string {
+	st := os.Getenv("XDG_STATE_HOME")
+	if st == "" {
+		st = filepath.Join(os.Getenv("HOME"), ".local", "state")
+	}
+	return filepath.Join(st, "junocode", "mcp-roots")
+}
+
+// pathRoots is the recorded path roots, in the order they were first spawned.
+func pathRoots() []string {
+	b, err := os.ReadFile(rootsFile())
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, ln := range strings.Split(string(b), "\n") {
+		if ln = strings.TrimSpace(ln); filepath.IsAbs(ln) {
+			out = append(out, ln)
+		}
+	}
+	return out
+}
+
+// recordPathRoot adds root to the recorded path roots once.
+func recordPathRoot(root string) error {
+	for _, r := range pathRoots() {
+		if r == root {
+			return nil
+		}
+	}
+	f := rootsFile()
+	if err := os.MkdirAll(filepath.Dir(f), 0o700); err != nil {
+		return err
+	}
+	fh, err := os.OpenFile(f, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(fh, root)
+	if cerr := fh.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // sessionsOf lists an instance's sessions, newest last, from the store and
@@ -332,7 +390,11 @@ func sessionsOf(root string, in *Instance) []sessRow {
 		}
 		c.Close()
 	}
-	for _, id := range in.Sessions {
+	var ids []string
+	if in != nil {
+		ids = in.Sessions
+	}
+	for _, id := range ids {
 		if seen[id] {
 			continue
 		}
