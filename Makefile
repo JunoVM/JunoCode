@@ -20,6 +20,7 @@ bin/junocode-mcp:
 # the Claude Code plugin in plugin/: the MCP server is all it needs built;
 # junocoded (which spawn starts) comes from `make build`, JUNOCODE_BIN or PATH
 plugin: bin/junocode-mcp
+	ln -sfn ../bin plugin/bin
 	@echo "load: claude --plugin-dir $(CURDIR)/plugin"
 
 vet:

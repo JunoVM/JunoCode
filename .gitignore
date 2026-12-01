@@ -6,3 +6,4 @@ eval/results.json
 .finisher*
 .queue-*
 vmkey*
+plugin/bin
