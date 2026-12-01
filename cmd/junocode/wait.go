@@ -167,7 +167,8 @@ func watchDaemon(sock string, dead chan<- struct{}) func() {
 	return func() { c.Close() }
 }
 
-// rec is one transcript record.
+// rec is one transcript record. The wait folding uses the first fields;
+// the rest are what tail.go prints.
 type rec struct {
 	TS      int64           `json:"ts"`
 	Kind    string          `json:"kind"`
@@ -178,6 +179,22 @@ type rec struct {
 	Steps   int             `json:"steps"`
 	Name    string          `json:"name"`
 	Args    json.RawMessage `json:"args"`
+	// tail fields
+	Text     string `json:"text"`
+	Error    string `json:"error"`
+	Decision string `json:"decision"`
+	By       string `json:"by"`
+	State    string `json:"state"`
+	Sub      string `json:"sub"`
+	OK       bool   `json:"ok"`
+	MS       int64  `json:"ms"`
+	// usage records
+	Prompt          int `json:"prompt"`
+	Completion      int `json:"completion"`
+	Cached          int `json:"cached"`
+	TotalPrompt     int `json:"total_prompt"`
+	TotalCompletion int `json:"total_completion"`
+	TotalCached     int `json:"total_cached"`
 }
 
 type turnEnd struct {
@@ -277,26 +294,35 @@ type tailer struct {
 }
 
 func (t *tailer) poll(s *waitState) {
-	f, err := os.Open(t.path)
+	t.pollTo(s.feed, func() { *s = waitState{} })
+}
+
+// pollTo feeds every record appended since the last poll to f. A file that
+// shrank was replaced: reset (when set) clears the sink first and the file
+// is then read again from the top.
+func (t *tailer) pollTo(f func(rec), reset func()) {
+	file, err := os.Open(t.path)
 	if err != nil {
 		return // not created yet
 	}
-	defer f.Close()
-	st, err := f.Stat()
+	defer file.Close()
+	st, err := file.Stat()
 	if err != nil || !st.Mode().IsRegular() {
 		return
 	}
 	if st.Size() < t.off { // replaced: scan from the top
 		*t = tailer{path: t.path}
-		*s = waitState{}
+		if reset != nil {
+			reset()
+		}
 	}
 	if st.Size() == t.off {
 		return
 	}
-	if _, err := f.Seek(t.off, io.SeekStart); err != nil {
+	if _, err := file.Seek(t.off, io.SeekStart); err != nil {
 		return
 	}
-	b, err := io.ReadAll(f)
+	b, err := io.ReadAll(file)
 	if err != nil {
 		return
 	}
@@ -312,7 +338,7 @@ func (t *tailer) poll(s *waitState) {
 		i += j + 1
 		var r rec
 		if json.Unmarshal(line, &r) == nil && r.Kind != "" {
-			s.feed(r)
+			f(r)
 		}
 	}
 	t.buf = t.buf[i:]

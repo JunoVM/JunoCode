@@ -1,0 +1,21 @@
+---
+description: Start a junocode run in a named instance and report where it goes.
+argument-hint: "NAME WORKSPACE PLAN_FILE [prompt...]"
+---
+
+<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+
+# /junocode:spawn
+
+Call the junocode MCP tool `junocode_spawn`.
+
+Parse `$ARGUMENTS` as: `NAME WORKSPACE PLAN_FILE [prompt...]` — the instance
+name, the absolute workspace directory, the plan file, then an optional one- or
+two-sentence prompt. Report back in a few lines: the session id and that the
+first turn started.
+
+- Refuse without an existing plan file.
+- Ask the user first: a run spends provider tokens.
+
+Do not start a daemon any other way, and do not poll in a tight loop: read
+`junocode_status` instead.

@@ -1,0 +1,15 @@
+---
+description: Shut down a junocode instance's daemon.
+argument-hint: "NAME"
+---
+
+<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+
+# /junocode:stop
+
+Call the junocode MCP tool `junocode_stop`.
+
+Parse `$ARGUMENTS` as: `NAME` — the instance name. Present the result in a few
+lines: whether the daemon is down, or that it refused because a turn is still
+running (use `force` only when the user asks for it). Stop the instance when
+its job is done; its daemon otherwise stays up.

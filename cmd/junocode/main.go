@@ -34,6 +34,7 @@ const usage = `usage: junocode [-C DIR] [SESSION]     agent chat in DIR (default
        junocode list                      list sessions
        junocode kill [-purge] ID          end a session (-purge: forget a finished one)
        junocode wait --root DIR SESSION [--timeout 4h]   block until the turn ends or an approval waits
+       junocode tail [-f] [-n N] NAME|ROOT [SESSION]  print transcript entries, one line each (-f: follow until the session ends)
        junocode index [--rebuild] [DIR]   build or refresh the recall index of DIR
        junocode recall [-k N] QUERY       search that index from here
 keys:  Ctrl-] d  detach     Ctrl-] ?  toggle chat mode     Ctrl-] Ctrl-]  send Ctrl-]
@@ -47,8 +48,12 @@ const shellBanner = "?question asks the agent · Ctrl-] ? opens it · exit leave
 func main() {
 	prog := filepath.Base(os.Args[0])
 	args := os.Args[1:]
-	if cmd, rest := dispatch(prog, args); cmd == "wait" {
+	// wait and tail are read-only and report their own exit code
+	switch cmd, rest := dispatch(prog, args); cmd {
+	case "wait":
 		os.Exit(runWait(rest))
+	case "tail":
+		os.Exit(runTail(rest))
 	}
 	if err := runAs(prog, args); err != nil {
 		fmt.Fprintln(os.Stderr, prog+":", err)
@@ -75,7 +80,7 @@ func dispatch(prog string, args []string) (string, []string) {
 		return "agent", args
 	case "new": // pre-rename spelling of shell
 		return "shell", args
-	case "agent", "shell", "attach", "list", "kill", "wait", "index", "recall", "help":
+	case "agent", "shell", "attach", "list", "kill", "wait", "tail", "index", "recall", "help":
 		return cmd, args
 	default:
 		return "agent", append([]string{cmd}, args...) // junocode SESSION

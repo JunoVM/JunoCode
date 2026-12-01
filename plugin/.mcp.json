@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "junocode": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/../bin/junocode-mcp"
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/junocode-mcp"
     }
   }
 }

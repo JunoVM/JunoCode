@@ -74,3 +74,16 @@ every later run of that class, so never choose it unprompted.
 shuts the instance's daemon down (it refuses while a turn runs unless
 `force`). Stop the instance when the job is done — otherwise its daemon
 stays up — and reuse the same `name` for the next job in that workspace.
+
+## Commands and live watching
+
+The plugin ships seven slash commands, each a thin front end for one MCP
+tool and its `$ARGUMENTS`:
+
+- `/junocode:spawn NAME WORKSPACE PLAN_FILE [prompt...]`
+- `/junocode:status NAME`, `/junocode:tail NAME`, `/junocode:send NAME TEXT...`
+- `/junocode:approve NAME CALL_ID allow|deny|always`
+- `/junocode:stop NAME`, `/junocode:list`
+
+In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
+records and then every appended one until the session ends.

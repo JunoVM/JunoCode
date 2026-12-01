@@ -198,9 +198,12 @@ func oneLine(s string, n int) string {
 }
 
 // subPrefix is "sN: " for a subagent's event.
-func subPrefix(d map[string]any) string {
-	if s := str(d, "sub"); s != "" {
-		return s + " › "
+func subPrefix(d map[string]any) string { return subLabel(str(d, "sub")) }
+
+// subLabel is subPrefix for a record that already carries the sub field.
+func subLabel(sub string) string {
+	if sub != "" {
+		return sub + " › "
 	}
 	return ""
 }
