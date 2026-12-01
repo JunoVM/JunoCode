@@ -116,7 +116,7 @@ func newServer(in io.Reader, out io.Writer) *server {
 		"junocode_tail":    {Desc: descTail, Schema: schemaTail, Run: toolTail},
 		"junocode_output":  {Desc: descOutput, Schema: schemaNameSessionID, Run: toolOutput},
 		"junocode_cancel":  {Desc: descCancel, Schema: schemaNameSession, Run: toolCancel},
-		"junocode_stop":    {Desc: descStop, Schema: schemaNameOnly, Run: toolStop},
+		"junocode_stop":    {Desc: descStop, Schema: schemaStop, Run: toolStop},
 	}
 	s.run = s.serve
 	return s

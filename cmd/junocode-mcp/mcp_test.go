@@ -566,7 +566,15 @@ func TestApproveTailCancelStop(t *testing.T) {
 		}
 		return proto.Reply{}
 	})
+	killed := ""
+	f.on("session.kill", func(req proto.Request) proto.Reply {
+		killed += req.Session
+		return proto.Reply{}
+	})
 	f.on("daemon.shutdown", func(req proto.Request) proto.Reply {
+		if killed == "" {
+			t.Error("shutdown before the sessions were ended")
+		}
 		return proto.Reply{}
 	})
 
@@ -629,6 +637,9 @@ func TestApproveTailCancelStop(t *testing.T) {
 	// ... and answers with force
 	if _, err := toolStop([]byte(`{"name":"` + root + `","force":true}`)); err != nil {
 		t.Fatal(err)
+	}
+	if killed != "deadbeef" {
+		t.Errorf("sessions ended before shutdown: %q, want deadbeef", killed)
 	}
 	_ = f
 }

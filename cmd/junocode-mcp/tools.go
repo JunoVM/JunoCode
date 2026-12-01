@@ -31,7 +31,7 @@ const (
 	descTail    = `the last N transcript entries of a session, trimmed: assistant text capped, tool results as summaries. kinds filters by record kind.`
 	descOutput  = `the full output of one tool call, by call id. Needs agent.tool_output, which the daemon carries from juno-shell part B; older daemons cannot answer it.`
 	descCancel  = `cancel the running turn (the session stays).`
-	descStop    = `shut the instance's daemon down (daemon.shutdown); refuses while a turn runs unless force.`
+	descStop    = `end the instance's sessions (kept on disk) and shut its daemon down; refuses while a turn runs unless force.`
 )
 
 var (
@@ -50,6 +50,13 @@ var (
 			"context_window": jnum("context window in tokens, default: the model's"),
 			"approve":        map[string]any{"type": "object", "description": "approval defaults: run, write, network, spawn (values as in the config: ask, allow, allow-workspace, deny, auto)", "additionalProperties": map[string]any{"type": "string"}},
 			"continue_from":  jstr("instance whose state seeds the new session when resume is impossible"),
+		},
+	}
+	schemaStop = map[string]any{
+		"type": "object", "required": []string{"name"},
+		"properties": map[string]any{
+			"name":  jstr("instance name or state root path"),
+			"force": map[string]any{"type": "boolean", "description": "stop even while a turn runs"},
 		},
 	}
 	schemaNameOnly = map[string]any{
@@ -356,6 +363,13 @@ func toolStop(args json.RawMessage) (any, error) {
 			if s.Busy {
 				return nil, fmt.Errorf("a turn is running in %s; pass force to stop anyway", s.ID)
 			}
+		}
+	}
+	// an idle session still holds its cell, and the daemon only leaves with
+	// none running: end every session (kept on disk, not purged) first
+	for _, s := range sessionsOf(root, mustLoad(root)) {
+		if _, err := callDaemon(root, proto.Request{Op: "session.kill", Session: s.ID}); err != nil {
+			return nil, fmt.Errorf("ending session %s: %v", s.ID, err)
 		}
 	}
 	if _, err := callDaemon(root, proto.Request{Op: "daemon.shutdown"}); err != nil {
