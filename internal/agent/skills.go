@@ -180,3 +180,24 @@ func (a *Agent) skillText(name string) (string, error) {
 	}
 	return "", fmt.Errorf("unknown skill %q; available: %s", name, strings.Join(names, ", "))
 }
+
+// maxNotesBytes caps the workspace notes file carried in the system prompt.
+const maxNotesBytes = 8 << 10
+
+// loadNotes returns the system-prompt section for the workspace notes file
+// .junocode/notes.md, which the agent keeps across sessions with write/edit.
+// TODO: when the file exists, return "Workspace notes (.junocode/notes.md;
+// keep it short and current with write/edit):\n" + its text, capped at
+// maxNotesBytes with "\n[truncated at 8 KiB]". When it is missing, return
+// "No workspace notes yet: create .junocode/notes.md with write to keep
+// facts for later sessions." Never an error.
+func loadNotes(ws string) string {
+	s, cut, err := readCapped(filepath.Join(ws, ".junocode", "notes.md"), maxNotesBytes)
+	if err != nil {
+		return "No workspace notes yet: create .junocode/notes.md with write to keep facts for later sessions."
+	}
+	if cut {
+		s += "\n[truncated at 8 KiB]"
+	}
+	return "Workspace notes (.junocode/notes.md; keep it short and current with write/edit):\n" + s
+}

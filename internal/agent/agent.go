@@ -207,7 +207,7 @@ func New(cfg Config) *Agent {
 	if a.tools["spawn_agent"] != nil {
 		base += "\n\n" + spawnPrompt
 	}
-	a.msgs = []provider.Message{{Role: "system", Content: buildPrompt(base, a.projName, proj, a.skills)}}
+	a.msgs = []provider.Message{{Role: "system", Content: buildPrompt(base, a.projName, proj, a.skills) + "\n\n" + loadNotes(cfg.Workspace)}}
 	return a
 }
 
