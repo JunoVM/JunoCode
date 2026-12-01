@@ -56,6 +56,6 @@ clean:
 eval:
 	JUNOCODE_LIVE=1 JUNO_BIN=$(JUNO_BIN) JUNO_INIT=$(JUNO_INIT) $(GO) test -count=1 -v -run TestLive -timeout 40m ./eval/
 
-# check-plugin: every JSON file in the plugin directory parses
+# check-plugin: every JSON file in the plugin and integrations directories parses
 check-plugin:
-	@find plugin -name '*.json' -exec python3 -m json.tool {} /dev/null \; -print
+	@find plugin integrations -name '*.json' -exec python3 -m json.tool {} /dev/null \; -print

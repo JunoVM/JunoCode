@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "junocode": {
+      "type": "local",
+      "command": ["JUNOCODE_BIN/junocode-mcp"],
+      "enabled": true
+    }
+  },
+  "instructions": ["JUNOCODE_SHARE/junocode.md"]
+}
