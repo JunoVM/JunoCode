@@ -37,6 +37,7 @@ const usage = `usage: junocode [-C DIR] [SESSION]     agent chat in DIR (default
        junocode tail [-f] [-n N] NAME|ROOT [SESSION]  print transcript entries, one line each (-f: follow until the session ends)
        junocode index [--rebuild] [DIR]   build or refresh the recall index of DIR
        junocode recall [-k N] QUERY       search that index from here
+       junocode integrate opencode [--project DIR] [--bin DIR] [--remove] [--dry-run]   install the opencode integration
 keys:  Ctrl-] d  detach     Ctrl-] ?  toggle chat mode     Ctrl-] Ctrl-]  send Ctrl-]
        Esc cancel the ask   Ctrl-C clear the line   Ctrl-D leave   Ctrl-O last output
        Tab complete   ?QUESTION asks the model (its recent output becomes context)
@@ -54,6 +55,8 @@ func main() {
 		os.Exit(runWait(rest))
 	case "tail":
 		os.Exit(runTail(rest))
+	case "integrate":
+		os.Exit(runIntegrate(rest))
 	}
 	if err := runAs(prog, args); err != nil {
 		fmt.Fprintln(os.Stderr, prog+":", err)
@@ -80,7 +83,7 @@ func dispatch(prog string, args []string) (string, []string) {
 		return "agent", args
 	case "new": // pre-rename spelling of shell
 		return "shell", args
-	case "agent", "shell", "attach", "list", "kill", "wait", "tail", "index", "recall", "help":
+	case "agent", "shell", "attach", "list", "kill", "wait", "tail", "index", "recall", "integrate", "help":
 		return cmd, args
 	default:
 		return "agent", append([]string{cmd}, args...) // junocode SESSION

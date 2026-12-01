@@ -20,4 +20,9 @@ in opencode's formats.
 This only adds entries to opencode's config; it never touches opencode's
 auth or account files.
 
-`junocode integrate opencode` will automate all of this (coming).
+`junocode integrate opencode` installs all of this: with no flags it goes to
+the user config (`$XDG_CONFIG_HOME/opencode`, default `~/.config/opencode`), and
+`--project DIR` goes to one project (`DIR/.opencode`, `DIR/opencode.json`).
+A `.jsonc` config is never edited: its two entries are printed to add by hand,
+an `.json` config is merged and backed up first, and `--bin DIR` points at the
+`junocode-mcp` server. `--remove` uninstalls it; `--dry-run` only prints actions.
