@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"juno.local/junocode/internal/mcpserver"
 	"juno.local/junocode/internal/proto"
 )
 
@@ -130,7 +131,7 @@ func (f *fakeDaemon) frame(c net.Conn, r proto.Reply) {
 
 // mcpServer runs the MCP server in-process over a pipe and returns its
 // replies; the writing end stays with the test.
-func mcpServer(t *testing.T) (*server, *bufio.Writer, *bufio.Scanner, func()) {
+func mcpServer(t *testing.T) (*mcpserver.Server, *bufio.Writer, *bufio.Scanner, func()) {
 	t.Helper()
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
@@ -212,7 +213,7 @@ func TestMCPStdioRoundTrip(t *testing.T) {
 
 	r := call(t, w, sc, 1, "initialize", map[string]any{})
 	res := r["result"].(map[string]any)
-	if res["protocolVersion"] != protoVersion {
+	if res["protocolVersion"] != mcpserver.ProtoVersion {
 		t.Errorf("protocolVersion %v", res["protocolVersion"])
 	}
 
