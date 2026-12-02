@@ -32,4 +32,6 @@ option, e.g. `options: ["--egress-proxy-allow","deb.debian.org:443"]`, never
 `--preset none`, `--keep-cap`) unless the user asks for that.
 
 `backend: "qemu"` is a dry run unless `boot` is true; boot only when the
-user asks.
+user asks. A real boot is still experimental: it needs `JUNO_QEMU_BOOT=1` in
+the server's environment and `--qemu.kernel=` and `--qemu.initrd=` in
+`options`. The initrd comes from `make initrd` in the juno tree.
