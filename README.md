@@ -37,13 +37,13 @@ Go 1.24, standard library only; `juno.local/junogo` comes from `../junovm/go` th
     bin/junocode recall [-k N] QUERY       # print what the recall tool returns for QUERY
     bin/juno-shell                 # compat symlink: with no args still opens the smart shell
 
-`junocode wait` watches a state root laid out as junocode-mcp lays it (`config/`, `run/`, `data/`, `state/`, `cache/`, used as the `XDG_*` dirs): it dials the root's socket passively — it never starts, restarts or shuts down a daemon and never sends input — and tails the session's `transcript.jsonl`. It blocks until the current turn ends or an approval is pending, then prints one line and exits: `turn_end reason=R steps=N/MAX writes=W age=Nm` (exit 0, `writes` counts the turn's write-class tool calls as `junocode wait` does, `age` is the turn's length in whole minutes, `MAX` the config's `max-steps`), `approval class=C summary=S` (exit 2), `dead daemon not answering` (exit 3), or `timeout` (exit 4). `SESSION` may be an unambiguous id prefix.
+`junocode wait` watches a state root laid out as junocode-mcp lays it (`config/`, `run/`, `data/`, `state/`, `cache/`, used as the `XDG_*` dirs): it dials the root's socket passively; it never starts, restarts or shuts down a daemon and never sends input, and tails the session's `transcript.jsonl`. It blocks until the current turn ends or an approval is pending, then prints one line and exits: `turn_end reason=R steps=N/MAX writes=W age=Nm` (exit 0, `writes` counts the turn's write-class tool calls as `junocode wait` does, `age` is the turn's length in whole minutes, `MAX` the config's `max-steps`), `approval class=C summary=S` (exit 2), `dead daemon not answering` (exit 3), or `timeout` (exit 4). `SESSION` may be an unambiguous id prefix.
 
 The client starts `junocoded` when the socket is absent (`JUNOCODE_BIN` names the daemon binary, else one next to the client, else `PATH`; `JUNOCODE_NO_AUTOSTART=1` turns this off). juno is found through `juno-bin` in the config, `$JUNO_BIN`, then `PATH`.
 
 A `junocode shell` session greets with how to talk to it: `?question` asks the agent, `Ctrl-] ?` opens it, `exit` leaves.
 
-One message, not one line: in the agent chat a paste becomes a single message — the client enables bracketed paste (`ESC[?2004h`), so a multi-line block is inserted as one line and submitted as one message. With a non-tty stdin (a pipe) a message is every line up to a blank line or the end of the input: a blank line ends the message, EOF ends the last one. A driver can send a whole prompt as one message, then `:q`.
+One message, not one line: in the agent chat a paste becomes a single message: the client enables bracketed paste (`ESC[?2004h`), so a multi-line block is inserted as one line and submitted as one message. With a non-tty stdin (a pipe) a message is every line up to a blank line or the end of the input: a blank line ends the message, EOF ends the last one. A driver can send a whole prompt as one message, then `:q`.
 
 ## Keys
 
