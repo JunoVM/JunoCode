@@ -89,7 +89,7 @@ tool and its `$ARGUMENTS`:
 
 - `/junocode:spawn NAME WORKSPACE PLAN_FILE [prompt...]`
 - `/junocode:status NAME`, `/junocode:tail NAME`, `/junocode:send NAME TEXT...`
-- `/junocode:approve NAME CALL_ID allow|deny|always`
+- `/junocode:approve NAME yes|no|always`
 - `/junocode:stop NAME`, `/junocode:list`
 
 In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
