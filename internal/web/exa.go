@@ -4,9 +4,8 @@ package web
 
 // exa searches through Exa's MCP endpoint (web_search_exa), keyless.
 //
-// TODO(route): a key file `exa` in the secrets dir should be added by a
-// juno egress route header the way the LLM key is; the keyless path is the
-// one that runs today and the key file is ignored.
+// An `exa` key file in the secrets dir is ignored: only the keyless path
+// runs. Sending it would take a juno egress route header, as for the LLM key.
 type exa struct{}
 
 func (exa) Name() string { return "exa" }
