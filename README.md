@@ -139,3 +139,7 @@ The server appears as `plugin:junocode:junocode` (`/mcp`) and its tools as `mcp_
 - Cells start with `--mem-fallback rlimit`, so hosts without a delegated cgroup still work; the shell then has a per-process address-space limit instead of a memory cgroup.
 - The prompt marks come from a bash rc file written to the session directory and mounted read-only at `/run/jc-rc`; it replaces `~/.bashrc` in the cell.
 - Sessions do not survive a daemon restart: the shell dies with the daemon, and its record is listed as `exited`.
+
+## Licence
+
+LGPL-2.1-or-later. See `LICENSE`.
