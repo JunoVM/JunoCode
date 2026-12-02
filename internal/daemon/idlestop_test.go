@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // blockProv blocks every stream until released, so a turn stays busy.

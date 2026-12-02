@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // viewImageTool is view_image: it attaches a PNG, JPEG, GIF or WebP of the

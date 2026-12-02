@@ -21,7 +21,7 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 const tailUsage = `usage: junocode tail [-f] [-n N] NAME|ROOT [SESSION]

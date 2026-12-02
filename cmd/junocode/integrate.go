@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	opencode "juno.local/junocode/integrations/opencode"
+	opencode "github.com/JunoVM/junocode/integrations/opencode"
 )
 
 const integrateUsage = `usage: junocode integrate opencode [--project DIR] [--bin DIR] [--remove] [--dry-run]

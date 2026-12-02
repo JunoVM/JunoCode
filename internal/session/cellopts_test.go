@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // The juno options of the agent cell follow cell-root, cell-idmap and

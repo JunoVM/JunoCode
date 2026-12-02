@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
 )
 
 func recallAgent(t *testing.T) (*agent.Agent, string) {

@@ -8,9 +8,9 @@ package daemon
 import (
 	"testing"
 
-	"juno.local/junocode/internal/session"
-	"juno.local/junocode/internal/store"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/session"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // startReclaim starts a server over the fake juno with the given records in

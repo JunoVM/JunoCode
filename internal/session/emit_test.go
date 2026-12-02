@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func TestEmitAgentReasoning(t *testing.T) {

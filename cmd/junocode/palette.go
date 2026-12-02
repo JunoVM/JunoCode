@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"juno.local/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/proto"
 )
 
 // item is one row of the palette: the name is what the filter matches,

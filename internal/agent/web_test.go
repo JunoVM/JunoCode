@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 func webAgent(t *testing.T, wc agent.WebConfig, prov provider.Provider) (*agent.Agent, *txLog) {

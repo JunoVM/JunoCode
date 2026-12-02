@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"juno.local/junocode/internal/hyper"
+	"github.com/JunoVM/junocode/internal/hyper"
 )
 
 func (a *Agent) hyperOpts() hyper.Options {

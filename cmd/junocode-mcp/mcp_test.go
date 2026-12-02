@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/mcpserver"
-	"juno.local/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/mcpserver"
+	"github.com/JunoVM/junocode/internal/proto"
 )
 
 // fakeDaemon answers the hello, then every op from its table; ops missing

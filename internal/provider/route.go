@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
 )
 
 // RoutePort is where the juno egress proxy listens inside a cell.

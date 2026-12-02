@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // Validator is implemented by providers that can check a model spec.

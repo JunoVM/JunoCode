@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 func results(tx *txLog) []string {

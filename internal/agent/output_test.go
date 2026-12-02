@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 func waitResult(t *testing.T, tx *txLog) map[string]any {

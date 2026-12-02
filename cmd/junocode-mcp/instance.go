@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"strings"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // Instance is one run's record, instance.json in its state root.

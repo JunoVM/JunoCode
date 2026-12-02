@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 func subAgent(t *testing.T, appr map[string]string, budget int, steps ...provider.MockResponse) (*agent.Agent, *txLog, string) {

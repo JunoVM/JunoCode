@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func step(name string, args any) string {

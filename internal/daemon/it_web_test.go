@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // web_fetch through a real cell and the juno egress proxy, against a local
@@ -32,7 +32,7 @@ func TestITWebFetch(t *testing.T) {
 	}))
 	defer srv.Close()
 	exe := filepath.Join(t.TempDir(), "junocoded")
-	if out, err := exec.Command("go", "build", "-o", exe, "juno.local/junocode/cmd/junocoded").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", exe, "github.com/JunoVM/junocode/cmd/junocoded").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	script := steps([]string{
@@ -68,7 +68,7 @@ func TestITWebCrawl(t *testing.T) {
 	}))
 	defer srv.Close()
 	exe := filepath.Join(t.TempDir(), "junocoded")
-	if out, err := exec.Command("go", "build", "-o", exe, "juno.local/junocode/cmd/junocoded").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", exe, "github.com/JunoVM/junocode/cmd/junocoded").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	script := steps([]string{

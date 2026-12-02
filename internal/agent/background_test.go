@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // bgAgent is an agent whose sandbox runs commands on the host.

@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // agentRecords are the transcript kinds that carry the conversation.

@@ -17,8 +17,8 @@ import (
 	"time"
 	"unsafe"
 
-	"juno.local/junocode/internal/lineedit"
-	"juno.local/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/lineedit"
+	"github.com/JunoVM/junocode/internal/proto"
 )
 
 const (

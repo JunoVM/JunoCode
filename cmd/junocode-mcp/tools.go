@@ -18,8 +18,8 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 const (

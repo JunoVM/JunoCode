@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // The cell of a fetch has no network but the proxy, which allows exactly the

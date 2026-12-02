@@ -14,8 +14,8 @@ import (
 	"sort"
 	"strings"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // Status is one session's state as the tools report it.

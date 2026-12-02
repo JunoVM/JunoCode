@@ -12,7 +12,7 @@ The provider in C1 is `mock` (scripted from a JSON file). The OpenAI-compatible 
 
 ## Build
 
-Go 1.24, standard library only; `juno.local/junogo` comes from `../junovm/go` through a `replace`.
+Go 1.24, standard library only; `github.com/JunoVM/JunoVM/go` comes from `../junovm/go` through a `replace`.
 
     make build        # bin/junocode, bin/junocoded (and the bin/juno-shell compat symlink)
     make juno         # a diversified bin/juno and bin/juno-init, fresh seed per build (needs ../junovm and ../xdlinker); the MCP server finds it next to itself

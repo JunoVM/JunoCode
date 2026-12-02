@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // The auto approval mode: fixed rules on the action, no model. What the

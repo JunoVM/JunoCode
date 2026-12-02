@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junocode/internal/daemon"
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/daemon"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 func main() {

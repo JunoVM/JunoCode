@@ -20,13 +20,13 @@ import (
 	"time"
 	"unsafe"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/shell"
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/shell"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // ContextLines is how much scrollback goes to the model with a question.

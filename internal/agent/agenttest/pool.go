@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"juno.local/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent"
 )
 
 // Pool is a slot pool on the host: each slot is a copy of Dir made on first

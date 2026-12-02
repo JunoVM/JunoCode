@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 const summaryPrompt = "Summarize the conversation so far for your own later use: the user's goal, what was " +

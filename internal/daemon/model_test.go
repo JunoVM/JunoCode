@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func TestSetModelAndModelsList(t *testing.T) {

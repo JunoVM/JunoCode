@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // modelProv records the model of each request and accepts "ok/..." specs.

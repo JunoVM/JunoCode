@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 func poolRun(t *testing.T, n int, calls ...provider.ToolCall) (map[string]map[string]any, *agent.Agent, string) {

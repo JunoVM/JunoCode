@@ -17,11 +17,11 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/session"
-	"juno.local/junocode/internal/store"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/session"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // Server is the daemon.

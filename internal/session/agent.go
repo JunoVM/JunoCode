@@ -17,11 +17,11 @@ import (
 	"syscall"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // junoSandbox is the agent's cell: the project directory bound read-write at

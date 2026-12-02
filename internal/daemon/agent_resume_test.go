@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/agent/agenttest"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/session"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/agent/agenttest"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/session"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // resumeServer starts a daemon over the fake juno with an echo mock (its

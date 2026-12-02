@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func needIT(t *testing.T) {

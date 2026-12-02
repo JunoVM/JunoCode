@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // webTool is web_fetch; nil when the web is off. Hosts in the allow list are

@@ -11,10 +11,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/store"
-	"juno.local/junocode/internal/web"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // keyedSearchRoutes builds the senders of the keyed web_search backends

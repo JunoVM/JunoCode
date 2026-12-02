@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/store"
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // fakeJuno is a juno stand-in: it logs every call and answers probe with

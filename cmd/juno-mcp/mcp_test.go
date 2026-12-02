@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/mcpserver"
+	"github.com/JunoVM/junocode/internal/mcpserver"
 )
 
 // fakeJuno writes the script the tools will run: it records its argv, and

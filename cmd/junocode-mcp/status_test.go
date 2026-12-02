@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // mcpRoot makes a state root as junocode-mcp lays it out, with an

@@ -16,7 +16,7 @@ import (
 	"io"
 	"os"
 
-	"juno.local/junocode/internal/mcpserver"
+	"github.com/JunoVM/junocode/internal/mcpserver"
 )
 
 const (

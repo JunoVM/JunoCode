@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"juno.local/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/provider"
 )
 
 // A subagent is a child loop in the daemon that works on one pool slot. Its

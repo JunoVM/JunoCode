@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"juno.local/junocode/internal/hyper"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/hyper"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func hyperOpts(root string) (hyper.Options, error) {

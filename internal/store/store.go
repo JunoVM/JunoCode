@@ -20,7 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // Dirs are the per-user directories.

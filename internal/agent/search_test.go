@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/agent"
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/agent"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // fakeSearchFetcher answers every __req cell run with a fixed exa reply and

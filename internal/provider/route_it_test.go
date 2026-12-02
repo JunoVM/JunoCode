@@ -31,7 +31,7 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junogo"
+	"github.com/JunoVM/JunoVM/go"
 )
 
 type seen struct {

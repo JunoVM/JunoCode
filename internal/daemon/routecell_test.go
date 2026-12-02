@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 // fakeJuno is a juno binary stand-in: it appends its argv to a log and

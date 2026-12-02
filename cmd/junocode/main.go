@@ -22,10 +22,10 @@ import (
 	"time"
 	"unsafe"
 
-	"juno.local/junocode/internal/lineedit"
-	"juno.local/junocode/internal/proto"
-	"juno.local/junocode/internal/shell"
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/lineedit"
+	"github.com/JunoVM/junocode/internal/proto"
+	"github.com/JunoVM/junocode/internal/shell"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 const usage = `usage: junocode [-C DIR] [SESSION]     agent chat in DIR (default: here), or resume SESSION

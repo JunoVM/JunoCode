@@ -16,8 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"juno.local/junocode/internal/provider"
-	"juno.local/junocode/internal/web"
+	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/web"
 )
 
 // Sandbox runs commands in the agent's cell.

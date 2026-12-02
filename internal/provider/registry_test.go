@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"juno.local/junocode/internal/store"
+	"github.com/JunoVM/junocode/internal/store"
 )
 
 func TestIsLocal(t *testing.T) {
