@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 package daemon
 
@@ -62,10 +63,13 @@ func TestIdleStopAndResume(t *testing.T) {
 	if in.LastActive == 0 || in.Busy {
 		t.Fatalf("info %+v", in)
 	}
+	// the meta file is written after the agent closes, a moment after the state changes
 	var st string
-	for _, m := range dirs.LoadMetas() {
-		if m.ID == id {
-			st = m.State
+	for end := time.Now().Add(5 * time.Second); st != "idle" && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		for _, m := range dirs.LoadMetas() {
+			if m.ID == id {
+				st = m.State
+			}
 		}
 	}
 	if st != "idle" {
