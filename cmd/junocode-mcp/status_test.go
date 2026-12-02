@@ -207,8 +207,8 @@ func TestSpawnBadConfigValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	// the store's own wording for a value it refuses: approve.network takes
-	// ask or deny per store.ApproveKeys, and deny is the default already —
-	// a bad value is "always", which no class accepts
+	// ask or deny per store.ApproveKeys, and deny is the default already.
+	// A bad value is "always", which no class accepts
 	if err := os.WriteFile(path, []byte("approve.network = always\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

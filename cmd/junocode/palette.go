@@ -74,7 +74,7 @@ const visible = 8
 
 // palette is the inline, filterable list '/' opens under the prompt:
 // the query first, then at most visible matches, the selected row
-// reversed. It never takes over the screen — closing erases its rows
+// reversed. It never takes over the screen. Closing erases its rows
 // (no alt screen).
 type palette struct {
 	all, shown []item
@@ -192,8 +192,8 @@ func (p *palette) Key(b []byte) (done bool, chosen *item) {
 	return false, nil
 }
 
-// Draw draws the palette under the prompt — the query, then the matches
-// (at most visible, the selected row reversed) — after erasing whatever
+// Draw draws the palette under the prompt: the query, then the matches
+// (at most visible, the selected row reversed), after erasing whatever
 // was drawn before, and remembers its rows for that erasing.
 func (p *palette) Draw(w io.Writer, width int) {
 	p.Erase(w)

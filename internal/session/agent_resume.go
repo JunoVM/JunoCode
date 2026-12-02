@@ -1,9 +1,7 @@
 // Copyright 2026, Dario Casalinuovo. All rights reserved.
 
-// Resuming an agent session from its transcript: a stored agent session has
-// no live agent and its cell is gone, so the agent is rebuilt from the
-// transcript (a summary stands in for the earlier turns) and the cell is
-// started again. The transcript is then appended to as before.
+// Resuming an agent session: the agent is rebuilt from the transcript and
+// its cell started again.
 package session
 
 import (

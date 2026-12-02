@@ -221,12 +221,10 @@ const (
 	smallArgv = "head -c 1200 /dev/zero | tr '\\0' x"
 )
 
-// TestElideLowWater: elision is only observable from the turn after the
-// results (until then everything sits after the last user message), so this
-// drives a second Send. Turn 1 makes one huge and one small result and stays
-// under the limit; turn 2 pushes it over. The huge oldest result alone brings
-// the estimate under the 5400-token low-water mark, so the small results —
-// including the current-turn one — must stay intact.
+// TestElideLowWater: eliding the huge oldest result alone reaches the
+// 5400-token low-water mark, so the small results, including the current-turn
+// one, must stay intact. Needs a second Send, as elision only applies from
+// the turn after the results.
 func TestElideLowWater(t *testing.T) {
 	p := &recProv{ns: []int{2, 2}, argvs: [][]string{{hugeArgv, smallArgv}, {smallArgv, smallArgv}}}
 	a, tx := ctxAgent(t, p)

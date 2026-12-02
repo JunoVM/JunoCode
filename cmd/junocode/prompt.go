@@ -21,7 +21,7 @@ const (
 )
 
 // colonCommands are the ':' commands of the prompt; slashAliases their
-// '/' spelling. The palette of a later task lists the same names.
+// '/' spelling. The palette lists the same names.
 var (
 	colonCommands = []string{":q", ":quit", ":kill", ":help", ":compact", ":r"}
 	slashAliases  = []string{"/exit", "/quit", "/help"}

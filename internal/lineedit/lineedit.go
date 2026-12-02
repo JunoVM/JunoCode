@@ -5,10 +5,8 @@
 // search, and completion through a callback. It draws inline in normal
 // scrollback, never in the alternate screen.
 //
-// The editor is driven by Feed, which consumes keyboard bytes and returns
-// the events the host must act on (submit, cancel, quit). Between calls the
-// host writes its own output; Suspend clears the drawn prompt and Redraw
-// puts it back.
+// Feed consumes keyboard bytes and returns the events the host must act on.
+// Suspend clears the drawn prompt and Redraw puts it back.
 package lineedit
 
 import (

@@ -150,9 +150,9 @@ func (s *Server) Listen() error {
 }
 
 // reclaim drops the cells a dead daemon left behind: every jc-* cell no
-// session in the store owns. Route cells are stateless and always dropped:
-// this daemon starts its own on demand and only removes what it started. It runs once the lock is held, so a losing starter cannot touch
-// the cells of the daemon that is serving.
+// session in the store owns, and all route cells (stateless, restarted on
+// demand). It runs once the lock is held, so a losing starter cannot touch
+// the cells of the serving daemon.
 func (s *Server) reclaim(metas []store.Meta) {
 	keep := make(map[string]bool, len(metas)+1)
 	for _, m := range metas {
