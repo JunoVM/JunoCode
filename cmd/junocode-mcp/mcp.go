@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Command junocode-mcp is an MCP server over stdio: JSON-RPC 2.0 with just
 // initialize, tools/list and tools/call, no SDK. The generic protocol lives

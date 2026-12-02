@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 package main
 
@@ -679,6 +680,12 @@ func TestSpawnPlanOutsideWorkspaceRefused(t *testing.T) {
 	_, err := toolSpawn([]byte(`{"name":"outside","workspace":"` + ws + `","prompt":"p","plan_file":"` + plan + `"}`))
 	if err == nil || !strings.Contains(err.Error(), "outside the workspace") {
 		t.Fatalf("err = %v", err)
+	}
+	link := filepath.Join(ws, "PLAN.md")
+	os.Symlink(plan, link)
+	_, err = toolSpawn([]byte(`{"name":"outside","workspace":"` + ws + `","prompt":"p","plan_file":"` + link + `"}`))
+	if err == nil || !strings.Contains(err.Error(), "outside the workspace") {
+		t.Fatalf("symlink: err = %v", err)
 	}
 }
 

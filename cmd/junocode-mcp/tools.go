@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 package main
 
@@ -564,7 +565,13 @@ func toolSpawn(args json.RawMessage) (any, error) {
 	}
 	plan, _ := filepath.Abs(p.PlanFile)
 	// the agent's cell sees the workspace only: a plan elsewhere reads as missing
-	if rel, err := filepath.Rel(ws, plan); err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+	// compare resolved paths, so a symlink pointing out of the workspace is caught too
+	realWS, errWS := filepath.EvalSymlinks(ws)
+	realPlan, errPlan := filepath.EvalSymlinks(plan)
+	if errWS != nil || errPlan != nil {
+		return nil, fmt.Errorf("plan file %s or workspace %s cannot be resolved", plan, ws)
+	}
+	if rel, err := filepath.Rel(realWS, realPlan); err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
 		return nil, fmt.Errorf("plan file %s is outside the workspace %s: the agent's cell cannot read it; put the plan inside the workspace", plan, ws)
 	}
 	root, err := instancePath(p.Name)
