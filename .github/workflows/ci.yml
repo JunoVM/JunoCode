@@ -1,0 +1,26 @@
+# Copyright 2026, Dario Casalinuovo.
+# SPDX-License-Identifier: LGPL-2.1-or-later
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - name: Unit tests
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          go test ./...
+      - name: Every release architecture builds
+        run: |
+          for a in amd64 arm64 arm 386 riscv64 ppc64le s390x loong64 mips mipsle mips64 mips64le; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$a go build -o /dev/null ./... || exit 1
+          done

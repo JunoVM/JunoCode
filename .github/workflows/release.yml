@@ -1,0 +1,37 @@
+# Copyright 2026, Dario Casalinuovo.
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# A v* tag builds static junocode binaries for every Linux architecture Go
+# supports and attaches them to the GitHub release, with SHA256SUMS.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build and package
+        run: |
+          for t in amd64:x86_64 arm64:aarch64 arm:armv7 386:i386 riscv64:riscv64 ppc64le:ppc64le s390x:s390x loong64:loong64 mips:mips mipsle:mipsel mips64:mips64 mips64le:mips64el; do
+            goarch=${t%%:*}; arch=${t#*:}
+            name=junocode-${GITHUB_REF_NAME}-linux-$arch
+            mkdir -p stage/$name
+            CGO_ENABLED=0 GOOS=linux GOARCH=$goarch GOARM=7 GOMIPS=softfloat GOMIPS64=softfloat \
+              go build -trimpath -ldflags="-s -w" -o stage/$name/ ./cmd/junocode ./cmd/junocoded ./cmd/junocode-mcp ./cmd/juno-mcp
+            cp README.md LICENSE stage/$name/
+            tar -C stage -czf $name.tar.gz $name
+          done
+          sha256sum junocode-*.tar.gz > SHA256SUMS
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber junocode-*.tar.gz SHA256SUMS
