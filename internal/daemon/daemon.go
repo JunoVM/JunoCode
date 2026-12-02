@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package daemon serves the junocode protocol on a per-user unix socket.
 package daemon

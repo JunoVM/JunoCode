@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package agent is the coding-agent loop: it feeds a conversation and the
 // tool schemas to a provider, runs the tool calls it gets back inside a

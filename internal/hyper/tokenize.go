@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package hyper is a deterministic recall index over a workspace: BM25 on
 // its files and on past session turns, boosted by PageRank over the

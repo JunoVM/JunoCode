@@ -3,7 +3,8 @@ description: Send text to a running junocode session.
 argument-hint: "NAME TEXT..."
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # /junocode:send
 

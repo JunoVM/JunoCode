@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 package shell
 
@@ -6,7 +7,8 @@ package shell
 // with OSC 133 (A prompt start, B input start, C command start, D end with
 // status) and reports the directory with OSC 7. Ctrl-X Ctrl-J redraws the
 // prompt line; the daemon uses it after printing a reply.
-const RC = `# Copyright 2026, Dario Casalinuovo. All rights reserved.
+const RC = `# Copyright 2026, Dario Casalinuovo.
+# SPDX-License-Identifier: LGPL-2.1-or-later
 __jc_pc() {
 	local rc=$? p=${PWD//%/%25}
 	p=${p// /%20}

@@ -1,4 +1,5 @@
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 # Daemon protocol v1
 
 The junocode daemon serves one unix socket per user, `$XDG_RUNTIME_DIR/junocode/sock` (without `XDG_RUNTIME_DIR`: `/tmp/junocode-UID/sock`). The directory is mode 0700 and the socket 0600.

@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // wait blocks until a session's current turn ends or an approval waits.
 // It never starts, restarts or shuts down a daemon and never sends input:

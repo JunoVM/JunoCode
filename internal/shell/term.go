@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package shell understands the byte streams of an interactive shell on a
 // pty: prompt marks, the directory, full-screen mode, a plain-text

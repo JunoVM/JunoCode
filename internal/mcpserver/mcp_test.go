@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // The generic part: initialize, tools/list, tools/call and the error paths,
 // against dummy tools. The junocode-specific table is tested in cmd.

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Copyright 2026, Dario Casalinuovo. All rights reserved.
+# Copyright 2026, Dario Casalinuovo.
+# SPDX-License-Identifier: LGPL-2.1-or-later
 # stats.sh FILE: prints the count, sum and mean of the numbers in FILE,
 # one per line.
 awk '

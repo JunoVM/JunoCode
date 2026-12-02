@@ -3,7 +3,8 @@ description: Start a command in a new juno cell.
 argument-hint: "NAME [--backend ns|qemu] [--workspace DIR] -- COMMAND..."
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # /juno:run
 

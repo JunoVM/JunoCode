@@ -3,7 +3,8 @@ name: junocode-cli
 description: Hand a coding task to a junocode agent from the command line, with no plugin and no MCP server. Use when the user asks to delegate, run or check on a junocode agent and only the junocode binaries are installed.
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # Running junocode from the shell
 

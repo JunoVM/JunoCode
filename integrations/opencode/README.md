@@ -1,6 +1,7 @@
 # opencode integration
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 The opencode version of the Claude Code plugin in `plugin/`: the same junocode
 MCP server (`bin/junocode-mcp`), the same seven commands and the same guidance,

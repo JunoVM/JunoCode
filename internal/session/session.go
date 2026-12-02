@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package session runs shell sessions: bash in a juno cell on a pty that the
 // daemon owns, so the session outlives any front-end.

@@ -3,7 +3,8 @@ description: Stop a juno cell and remove it.
 argument-hint: "NAME [--keep]"
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # /juno:stop
 

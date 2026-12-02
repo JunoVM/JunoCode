@@ -2,7 +2,8 @@
 description: Start a junocode run in a named instance and report where it goes.
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # /junocode-spawn
 

@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package web is the web_fetch tool: the host-side checks and the in-cell
 // fetcher. The fetch itself runs in a one-off cell that can reach only the

@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Command junocode is the terminal client: the agent chat comes first
 // (no args, -C DIR, SESSION), the smart shell is behind `junocode shell`.

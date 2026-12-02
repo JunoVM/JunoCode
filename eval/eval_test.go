@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package eval is a small live tool-use eval: the real agent loop and real
 // cells against a real model. JUNOCODE_LIVE=1 (make eval); otherwise skipped.

@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package lineedit is a small terminal line editor: raw-mode input with
 // cursor editing, multi-line input, per-workspace history with incremental

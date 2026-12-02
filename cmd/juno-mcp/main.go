@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Command juno-mcp is an MCP server over stdio that runs the juno CLI: eight
 // tools, one per subcommand, no daemon and no state of its own. The generic

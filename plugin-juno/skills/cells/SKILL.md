@@ -2,7 +2,8 @@
 description: 'Run commands in juno cells through the juno MCP tools: rootless sandboxes with no network by default. Use for anything downloaded, generated or not yet reviewed: build scripts, test suites of unknown code, installers, binaries from the web.'
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # juno cells
 

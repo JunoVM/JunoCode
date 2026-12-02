@@ -1,4 +1,5 @@
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 # junocode
 
 The agent runtime that sits on top of juno. It holds what is specific to language models; isolation stays in juno. This is milestone C1: a headless per-user daemon and `junocode`, a terminal client with the agent chat first.

@@ -2,7 +2,8 @@
 description: Show the last entries of a junocode run's transcript.
 ---
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # /junocode-tail
 

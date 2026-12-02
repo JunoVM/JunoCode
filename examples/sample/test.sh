@@ -1,5 +1,6 @@
 #!/bin/sh
-# Copyright 2026, Dario Casalinuovo. All rights reserved.
+# Copyright 2026, Dario Casalinuovo.
+# SPDX-License-Identifier: LGPL-2.1-or-later
 cd "$(dirname "$0")"
 fail=0
 check() {

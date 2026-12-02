@@ -1,4 +1,5 @@
-// Copyright 2026, Dario Casalinuovo. All rights reserved.
+// Copyright 2026, Dario Casalinuovo.
+// SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Package proto is the junocode daemon protocol v1: u32 length (host byte
 // order) + JSON frames over a unix socket, descriptors as SCM_RIGHTS.

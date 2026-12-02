@@ -1,6 +1,7 @@
 
 
-<!-- Copyright 2026, Dario Casalinuovo. All rights reserved. -->
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 # junocode runs
 
 The MCP server `junocode` (bin/junocode-mcp, configured in opencode.json) drives junocode: one named instance per job, a state root with its own config, data and daemon, working in one workspace. Every tool takes `name` (the instance, or a path to its state root). opencode prefixes the tools with the server name: `junocode_spawn` arrives as `junocode_junocode_spawn`.
