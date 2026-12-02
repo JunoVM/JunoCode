@@ -38,9 +38,14 @@ user before the first spawn: a run spends that provider's tokens.
    root path), `workspace` (absolute) and `plan_file` (absolute, already
    written). `prompt` is a sentence or two pointing at the plan file, not the
    plan itself. It answers with the session id.
-3. The first turn starts at once. Do not poll in a tight loop and do not
-   sleep: read `junocode_status`, do something else, read it again. A turn
-   takes minutes, not seconds.
+3. The first turn starts at once. Right after the spawn, start a background
+   Bash job per run: `junocode wait --root STATE_ROOT SESSION` (the root is
+   `~/.local/share/junocode-runs/NAME` for a named instance). It exits when
+   the turn ends or an approval waits, so Claude Code wakes you with no
+   polling: exit 0 means the turn ended (`junocode_status`, then `tail`),
+   exit 2 means an approval is waiting (answer it, then start the wait
+   again). Do not poll in a tight loop and do not sleep. A turn takes
+   minutes, not seconds.
 
 ## Watching a run
 

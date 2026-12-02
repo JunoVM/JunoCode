@@ -563,6 +563,10 @@ func toolSpawn(args json.RawMessage) (any, error) {
 		return nil, fmt.Errorf("plan file %s missing", p.PlanFile)
 	}
 	plan, _ := filepath.Abs(p.PlanFile)
+	// the agent's cell sees the workspace only: a plan elsewhere reads as missing
+	if rel, err := filepath.Rel(ws, plan); err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		return nil, fmt.Errorf("plan file %s is outside the workspace %s: the agent's cell cannot read it; put the plan inside the workspace", plan, ws)
+	}
 	root, err := instancePath(p.Name)
 	if err != nil {
 		return nil, err

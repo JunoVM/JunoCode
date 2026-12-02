@@ -208,7 +208,9 @@ func writeConfig(path string, in *Instance, juno string, approve map[string]stri
 		w("llm-secret", host.LLMSecret)
 		w("session-header", host.SessionHeader)
 	}
-	if host.DefaultModel != "" {
+	if in.Model != "" {
+		w("model", in.Model)
+	} else if host.DefaultModel != "" {
 		w("default-model", host.DefaultModel)
 	} else {
 		w("model", host.Model)

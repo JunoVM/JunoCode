@@ -671,3 +671,25 @@ func TestToolsUnknownInstance(t *testing.T) {
 		t.Error("path escape accepted as a bare name")
 	}
 }
+
+func TestSpawnPlanOutsideWorkspaceRefused(t *testing.T) {
+	ws := t.TempDir()
+	plan := filepath.Join(t.TempDir(), "PLAN.md")
+	os.WriteFile(plan, []byte("# plan\n"), 0o600)
+	_, err := toolSpawn([]byte(`{"name":"outside","workspace":"` + ws + `","prompt":"p","plan_file":"` + plan + `"}`))
+	if err == nil || !strings.Contains(err.Error(), "outside the workspace") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestWriteConfigCallerModel(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "config")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	if err := writeConfig(cfg, &Instance{Name: "m", Model: "glm-x"}, "/bin/true", nil); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(cfg)
+	if !strings.Contains(string(b), "model = glm-x\n") {
+		t.Fatalf("config:\n%s", b)
+	}
+}
