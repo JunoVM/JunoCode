@@ -42,7 +42,7 @@ const usage = `usage: junocode [-C DIR] [SESSION]     agent chat in DIR (default
 keys:  Ctrl-] d  detach     Ctrl-] ?  toggle chat mode     Ctrl-] Ctrl-]  send Ctrl-]
        Esc cancel the ask   Ctrl-C clear the line   Ctrl-D leave   Ctrl-O last output
        Tab complete   ?QUESTION asks the model (its recent output becomes context)
-commands: :q leave   :kill end the session   :help this help   :compact short history   :r re-read the file`
+commands: :q leave   :kill end the session   :help this help   :compact short history   :r last reasoning`
 
 // shellBanner greets the smart shell: how to talk to it.
 const shellBanner = "?question asks the agent · Ctrl-] ? opens it · exit leaves"
