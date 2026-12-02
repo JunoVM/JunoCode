@@ -727,7 +727,7 @@ func (s *Server) agentOp(c *proto.Conn, req proto.Request, sess *session.Session
 	case "agent.cancel":
 		err = sess.Cancel()
 	case "agent.approve":
-		err = sess.Answer(req.Approval, req.Decision)
+		err = sess.Answer(req.Approval, req.Decision, req.Class, req.Summary)
 	case "agent.transcript":
 		r.Records, err = sess.Records(req.Since)
 	case "agent.tool_output":

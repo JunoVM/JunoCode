@@ -79,6 +79,8 @@ type Request struct {
 	Approve  map[string]string `json:"approve,omitempty"`
 	Approval string            `json:"approval,omitempty"`
 	Decision string            `json:"decision,omitempty"`
+	Class    string            `json:"class,omitempty"`
+	Summary  string            `json:"summary,omitempty"`
 	Since    int64             `json:"since,omitempty"`
 	Model    string            `json:"model,omitempty"` // session.set_model: PROFILE/MODEL
 }

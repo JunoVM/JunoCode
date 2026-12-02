@@ -70,9 +70,21 @@ approval. Then:
 ## Approvals
 
 An approval carries a class (`run`, `write`, `network`, `spawn`) and a
-summary; `junocode_approve` takes `decision` `yes`, `no` or `always`. Show
-the user the summary and ask first; `always` sets the instance's policy for
-every later run of that class, so never choose it unprompted.
+summary. `junocode_approve` takes `decision` (`yes`, `no` or `always`)
+together with `class` and `summary`, copied verbatim from
+`pending_approval` in `junocode_status`: the call is refused when either
+differs from the pending action, so what is approved is exactly what the
+host judges.
+
+Spawn's `approvals` sets how much reaches you. `host`, the default: the
+cell is the boundary, so commands and workspace writes run without
+asking and only network access and new sub-agents ask. `strict`: every
+class goes through junocode's fixed `auto` rules and the rest asks.
+`local`: the instance's own `approve.*` settings. When an approval does
+reach you, your own permission rules or `auto` mode decide; show the
+user the summary when in doubt, never answer `always` unprompted, and
+remember that in a driven run `always` covers only that exact action
+(that class and summary), never the whole class.
 
 ## Finishing
 

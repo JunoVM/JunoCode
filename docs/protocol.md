@@ -44,7 +44,7 @@ A connection carries any number of ordinary requests, one after the other. The s
 | `models.list` | | `models` (array of `name`, `type`, `local`, `models`: the configured profiles and models; an `openai`-type profile also lists what its `GET /models` returns, 3 s, failures keep the configured list), `default` (default model, may be empty) |
 | `agent.send` | `session`, `text` (1..32768 bytes) | starts a turn; `EBUSY` while one runs |
 | `agent.cancel` | `session` | stops the running turn |
-| `agent.approve` | `session`, `approval` (id from `pending`), `decision` (`approve`, `deny` or `always`) | |
+| `agent.approve` | `session`, `approval` (id from `pending`), `decision` (`approve`, `deny` or `always`), optional `class` and `summary`: when given, the answer is refused unless they equal the pending action's | |
 | `agent.transcript` | `session`, `since` (sequence number) | `records` (transcript lines with `seq` above `since`, at most the last 1000) |
 | `agent.tool_output` | `session` | `data` (`id`, `name`, `out`: the full output of the last tool the model ran, at most 256 KiB; held in memory only) |
 | `ask` | `session`, `text` | stream, see below |

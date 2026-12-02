@@ -186,16 +186,55 @@ func parseConfigLines(s string) (store.Config, error) {
 	return store.LoadConfig(p)
 }
 
+// driverApprovals is the approvals of a run driven through this server.
+// host (the default): the cell is the boundary, so what stays inside it runs
+// freely (run allow, write allow-workspace) and only what crosses it asks the
+// host (network ask, spawn auto: a sub-agent asks). strict: every class goes
+// through the fixed auto rules and the host answers the rest; allow modes are
+// refused there because they would bypass the host. The caller's map goes on
+// top in both.
+func driverApprovals(mode string, approve map[string]string) (map[string]string, error) {
+	out := map[string]string{"run": "allow", "write": "allow-workspace", "network": "ask", "spawn": "auto"}
+	if mode == "strict" {
+		for k := range out {
+			out[k] = "auto"
+		}
+	}
+	for k, v := range approve {
+		if mode == "strict" && (v == "allow" || v == "allow-workspace") {
+			return nil, fmt.Errorf("approvals=strict: allow modes would bypass the host; use approvals=host or local")
+		}
+		if err := store.CheckApprove(k, v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
 // writeConfig writes the instance config: the provider settings inherited
 // from the host config, then the instance's own defaults, explicitly.
-func writeConfig(path string, in *Instance, juno string, approve map[string]string) error {
+// approvals is "host" or "strict" (driverApprovals, approve-always = exact)
+// or "local" (the store's defaults, approve-always untouched).
+func writeConfig(path string, in *Instance, juno string, approve map[string]string, approvals string) error {
 	host, err := store.LoadConfig(hostConfigPath())
 	if err != nil {
 		return fmt.Errorf("%s: %v", hostConfigPath(), err)
 	}
-	ap, err := store.ApproveDefaults(approve)
-	if err != nil {
-		return err
+	var ap map[string]string
+	always := ""
+	switch approvals {
+	case "host", "strict":
+		if ap, err = driverApprovals(approvals, approve); err != nil {
+			return err
+		}
+		always = "exact"
+	case "local":
+		if ap, err = store.ApproveDefaults(approve); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("approvals must be host, strict or local")
 	}
 	var b strings.Builder
 	w := func(k, v string) {
@@ -250,6 +289,7 @@ func writeConfig(path string, in *Instance, juno string, approve map[string]stri
 	for _, k := range []string{"run", "write", "network", "spawn"} {
 		w("approve."+k, ap[k])
 	}
+	w("approve-always", always)
 	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
 

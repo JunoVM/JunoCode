@@ -83,7 +83,7 @@ func TestWebApproval(t *testing.T) {
 	if p.Class != "network" || p.Tool != "web_fetch" || !strings.Contains(p.Summary, "other.test") || n != 2 {
 		t.Fatalf("pending %+v, cell runs %d", p, n)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -125,7 +125,7 @@ func TestWebCrawl(t *testing.T) {
 	if p.Class != "network" || p.Tool != "web_crawl" || !strings.Contains(p.Summary, ".junocode/crawl/docs.example.org") {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "approve"); err != nil {
+	if err := a.Answer(p.ID, "approve", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()

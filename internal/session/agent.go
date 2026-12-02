@@ -466,7 +466,7 @@ func createAgent(ctx context.Context, env *Env, p CreateParams, cwd, policy stri
 		Workspace: cwd, SessionsDir: env.Dirs.Sessions(), CheckpointDir: filepath.Join(dir, "checkpoints"),
 		Prov: env.Prov, Model: env.Cfg.StartModel(), SB: sb, Spawner: sp, Pool: pool, BuildDir: env.Cfg.PoolBuild, PoolBase: env.Cfg.PoolBase, Tx: tx,
 		Emit:    func(ev string, d map[string]any) { env.emitAgent(id, ev, d) },
-		Approve: approve, MaxSteps: env.Cfg.MaxSteps, TokenBudget: env.Cfg.TokenBudget,
+		Approve: approve, ApproveAlways: env.Cfg.ApproveAlways, MaxSteps: env.Cfg.MaxSteps, TokenBudget: env.Cfg.TokenBudget,
 		ContextWindow: env.Cfg.Window(env.Cfg.StartModel()), ContextReserve: env.Cfg.ContextReserve, SessionID: id,
 	})
 	if err := env.Dirs.SaveMeta(s.meta); err != nil {
@@ -537,13 +537,14 @@ func (s *Session) Cancel() error {
 	return nil
 }
 
-// Answer resolves a pending approval.
-func (s *Session) Answer(id, decision string) error {
+// Answer resolves a pending approval; class and summary name the action
+// (empty: whatever is pending).
+func (s *Session) Answer(id, decision, class, summary string) error {
 	s.touch()
 	if err := s.needAgent(); err != nil {
 		return err
 	}
-	if err := s.agent().Answer(id, decision); err != nil {
+	if err := s.agent().Answer(id, decision, class, summary); err != nil {
 		return &proto.Error{Code: proto.ErrInvalid, Msg: err.Error()}
 	}
 	return nil

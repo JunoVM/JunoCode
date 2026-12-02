@@ -7,14 +7,19 @@ description: Answer a pending junocode approval.
 
 # /junocode-approve
 
-Arguments: NAME CALL_ID allow|deny|always
+Arguments: NAME [SESSION] yes|no|always
 
 Call the junocode MCP tool `junocode_approve`.
 
 opencode lists it as junocode_junocode_approve.
 
-Parse `$ARGUMENTS` as: `NAME CALL_ID allow|deny|always` — the instance name,
-the pending call id, then the decision. Present the result in a few lines: the
-call id and the decision recorded. `always` sets the instance's policy for
-every later call of that class, so never choose it unprompted — show the
-user the approval's summary and ask first.
+Parse `$ARGUMENTS` as: `NAME [SESSION] yes|no|always`: the instance name,
+optionally the session (default: the newest), then the decision. Read the
+pending approval's `class` and `summary` from `junocode_status`
+(`pending_approval`) and pass them to `junocode_approve` with the decision:
+both are required and the call is refused when either differs from the
+pending action, so the host's own permission rules (or its `auto` mode)
+see and judge the real action. Present the result in a few lines: the
+approval id and the decision recorded. `always` in a driven run covers
+only that exact action, never the whole class, so never choose it
+unprompted: show the user the approval's summary and ask first.

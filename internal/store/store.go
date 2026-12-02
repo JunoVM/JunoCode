@@ -163,6 +163,9 @@ type Config struct {
 	Tools string
 	// Approve are the agent approval defaults: run, write, network, spawn.
 	Approve map[string]string
+	// ApproveAlways is what an "always" answer grants: "class" (default,
+	// the whole approval class) or "exact" (only that exact action).
+	ApproveAlways string
 }
 
 // ApproveKeys lists the approval keys and the values each accepts; the first
@@ -207,7 +210,7 @@ func ApproveDefaults(over map[string]string) (map[string]string, error) {
 // DefaultConfig has the values used when a key is absent.
 func DefaultConfig() Config {
 	return Config{Provider: "mock", ScrollbackLines: 2000, MemFallback: "none", CellUser: "1000:1000", CellRoot: "host-ro", Spawn: "broker", ShowReasoning: "summary", DaemonIdleExit: 10, Web: "ask", WebCrawl: "off", WebSearch: []string{"exa", "parallel"}, Tools: "core", LLMSecret: "llm-key",
-		MaxSteps: 100, Pool: 4, PoolDisk: 2 << 30, ContextWindow: 128000, ContextReserve: 16000, Approve: map[string]string{}}
+		MaxSteps: 100, Pool: 4, PoolDisk: 2 << 30, ContextWindow: 128000, ContextReserve: 16000, Approve: map[string]string{}, ApproveAlways: "class"}
 }
 
 // LoadConfig reads the file at path; a missing file gives the defaults.
@@ -477,6 +480,13 @@ func LoadConfig(path string) (Config, error) {
 					return c, fmt.Errorf("%s:%d: %v", path, n, err)
 				}
 				c.Approve[a] = v
+				continue
+			}
+			if k == "approve-always" {
+				if v != "class" && v != "exact" {
+					return c, fmt.Errorf("%s:%d: approve-always must be class or exact", path, n)
+				}
+				c.ApproveAlways = v
 				continue
 			}
 			if r, ok := strings.CutPrefix(k, "profile."); ok {

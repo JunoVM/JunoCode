@@ -270,7 +270,7 @@ func (s *Session) ResumeRebuild(ctx context.Context, env *Env) error {
 		Prov: env.Prov, Model: model, SB: sb, Spawner: sp, Pool: pool, BuildDir: env.Cfg.PoolBuild,
 		PoolBase: env.Cfg.PoolBase, Tx: tx,
 		Emit:    func(ev string, d map[string]any) { env.emitAgent(s.meta.ID, ev, d) },
-		Approve: approve, MaxSteps: env.Cfg.MaxSteps, TokenBudget: env.Cfg.TokenBudget,
+		Approve: approve, ApproveAlways: env.Cfg.ApproveAlways, MaxSteps: env.Cfg.MaxSteps, TokenBudget: env.Cfg.TokenBudget,
 		ContextWindow: env.Cfg.Window(model), ContextReserve: env.Cfg.ContextReserve, SessionID: s.meta.ID,
 	})
 	if sum != "" {

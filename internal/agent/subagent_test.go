@@ -180,7 +180,7 @@ func TestSubagentApprovalBubbles(t *testing.T) {
 	if p.Class != "run" || !strings.HasPrefix(p.Summary, "subagent s1: ") {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "always"); err != nil {
+	if err := a.Answer(p.ID, "always", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -206,7 +206,7 @@ func TestSubagentDenied(t *testing.T) {
 		provider.MockResponse{Text: "gave up"},
 		provider.MockResponse{Text: "end"})
 	a.Send("go")
-	a.Answer(waitPending(t, a, tx).ID, "deny")
+	a.Answer(waitPending(t, a, tx).ID, "deny", "", "")
 	a.Wait()
 	if r := resultsByID(tx)["c1"]; r["ok"] == true || !strings.Contains(sum(r), "denied") {
 		t.Errorf("c1: %v", r)

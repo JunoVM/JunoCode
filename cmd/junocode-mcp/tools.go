@@ -24,11 +24,11 @@ import (
 )
 
 const (
-	descSpawn   = `spawn a junocode run: create or reuse the instance (a state root holding config/ run/ data/ state/ cache/ plus the workspace), write its config, start its daemon, create an agent session and send the prompt; returns the session id. plan_file is required: the prompt points at it. continue_from starts a fresh session seeded with a state summary when resume is impossible.`
+	descSpawn   = `spawn a junocode run: create or reuse the instance (a state root holding config/ run/ data/ state/ cache/ plus the workspace), write its config, start its daemon, create an agent session and send the prompt; returns the session id. plan_file is required: the prompt points at it. approvals is host (default: commands and workspace writes run freely inside the cell, network and sub-agents ask the host), strict (every class through the fixed auto rules, the rest asks the host) or local (the instance's own approve rules). continue_from starts a fresh session seeded with a state summary when resume is impossible.`
 	descList    = `list the junocode instances and their sessions with their state. Read-only: never starts or restarts a daemon.`
 	descStatus  = `one run's state: running, idle, approval or dead; the last turn-end reason (max_steps, done, error), steps used against the limit, calls, writes, reads, minutes to the first write, tokens and cost when known, and the pending approval (class and summary). Computed from the transcript; never starts or restarts a daemon.`
 	descSend    = `send text to a running agent (findings, "continue").`
-	descApprove = `answer a pending approval: yes (approve), no (deny) or always.`
+	descApprove = `answer a pending approval: yes (approve), no (deny) or always. class and summary are required and must be copied verbatim from junocode_status pending_approval: the call is refused if either differs from the pending action, so the host's permission rules see and judge the real action.`
 	descTail    = `the last N transcript entries of a session, trimmed: assistant text capped, tool results as summaries. kinds filters by record kind.`
 	descOutput  = `the full output of the session's last tool call; call_id must be that call's id.`
 	descCancel  = `cancel the running turn (the session stays).`
@@ -50,6 +50,7 @@ var (
 			"max_steps":      jnum("step limit, default 400"),
 			"context_window": jnum("context window in tokens, default: the model's"),
 			"approve":        map[string]any{"type": "object", "description": "approval defaults: run, write, network, spawn (values as in the config: ask, allow, allow-workspace, deny, auto)", "additionalProperties": map[string]any{"type": "string"}},
+			"approvals":      jstr("host (default): run allow, write allow-workspace, network ask, spawn auto; strict: every class auto, allow refused; local: this instance's own approve settings. host and strict set approve-always = exact; the approve map goes on top"),
 			"continue_from":  jstr("instance whose state seeds the new session when resume is impossible"),
 		},
 	}
@@ -80,11 +81,15 @@ var (
 		},
 	}
 	schemaApprove = map[string]any{
-		"type": "object", "required": []string{"name", "session", "decision"},
+		"type":     "object",
+		"required": []string{"name", "session", "decision", "class", "summary"},
 		"properties": map[string]any{
 			"name":     jstr("instance name or state root path"),
 			"session":  jstr("session id or unambiguous prefix"),
 			"decision": jstr("yes (approve), no (deny) or always"),
+			"class":    jstr("the pending approval's class, copied from junocode_status pending_approval"),
+			"summary":  jstr("the pending approval's summary, copied verbatim from junocode_status pending_approval"),
+			"approval": jstr("the approval id; default: the session's first pending one"),
 		},
 	}
 	schemaNameSessionID = map[string]any{
@@ -294,12 +299,17 @@ func toolSend(args json.RawMessage) (any, error) {
 	})
 }
 
-// toolApprove answers the pending approval; yes/no/always.
+// toolApprove answers the pending approval; yes/no/always. Class and
+// summary must name the pending action, so the answer carries what is
+// approved to the host that has to judge it.
 func toolApprove(args json.RawMessage) (any, error) {
 	var p struct {
 		Name     string `json:"name"`
 		Session  string `json:"session"`
 		Decision string `json:"decision"`
+		Class    string `json:"class"`
+		Summary  string `json:"summary"`
+		Approval string `json:"approval"`
 	}
 	if err := toolArgs(args, &p); err != nil {
 		return nil, err
@@ -308,21 +318,27 @@ func toolApprove(args json.RawMessage) (any, error) {
 	if dec == "" {
 		return nil, fmt.Errorf("decision must be yes, no or always")
 	}
+	if p.Class == "" || p.Summary == "" {
+		return nil, fmt.Errorf("class and summary are required: copy them from junocode_status pending_approval, or the call approves no action anyone can see")
+	}
 	return withSession(p.Name, p.Session, func(root string, in *Instance, id string, c *proto.Client) (any, error) {
-		r, _, err := c.Call(proto.Request{Op: "session.list"})
-		if err != nil {
-			return nil, err
-		}
-		appr := ""
-		for _, s := range r.Sessions {
-			if s.ID == id && len(s.Pending) > 0 {
-				appr = s.Pending[0].ID
+		appr := p.Approval
+		if appr == "" {
+			r, _, err := c.Call(proto.Request{Op: "session.list"})
+			if err != nil {
+				return nil, err
+			}
+			for _, s := range r.Sessions {
+				if s.ID == id && len(s.Pending) > 0 {
+					appr = s.Pending[0].ID
+				}
+			}
+			if appr == "" {
+				return nil, fmt.Errorf("session %s has no pending approval", id)
 			}
 		}
-		if appr == "" {
-			return nil, fmt.Errorf("session %s has no pending approval", id)
-		}
-		if _, _, err := c.Call(proto.Request{Op: "agent.approve", Session: id, Approval: appr, Decision: dec}); err != nil {
+		if _, _, err := c.Call(proto.Request{Op: "agent.approve", Session: id, Approval: appr, Decision: dec,
+			Class: p.Class, Summary: p.Summary}); err != nil {
 			return nil, err
 		}
 		return map[string]any{"session": id, "approval": appr, "decision": dec}, nil
@@ -542,6 +558,7 @@ func toolSpawn(args json.RawMessage) (any, error) {
 		MaxSteps      int               `json:"max_steps"`
 		ContextWindow int               `json:"context_window"`
 		Approve       map[string]string `json:"approve"`
+		Approvals     string            `json:"approvals"`
 		ContinueFrom  string            `json:"continue_from"`
 	}
 	if err := toolArgs(args, &p); err != nil {
@@ -549,6 +566,18 @@ func toolSpawn(args json.RawMessage) (any, error) {
 	}
 	if p.Name == "" || p.Workspace == "" || p.Prompt == "" {
 		return nil, fmt.Errorf("name, workspace and prompt are required")
+	}
+	if p.Approvals == "" {
+		p.Approvals = "host" // free inside the cell, the host decides at the boundary
+	}
+	if p.Approvals != "host" && p.Approvals != "strict" && p.Approvals != "local" {
+		return nil, fmt.Errorf("approvals must be host, strict or local")
+	}
+	if p.Approve != nil && p.Approvals != "local" {
+		// refused before anything is written
+		if _, err := driverApprovals(p.Approvals, p.Approve); err != nil {
+			return nil, err
+		}
 	}
 	if p.PlanFile == "" {
 		return nil, fmt.Errorf("plan_file is required: a run without a plan wastes most of its time on design")
@@ -606,29 +635,49 @@ func toolSpawn(args json.RawMessage) (any, error) {
 	}
 	fresh := false
 	if _, err := os.Stat(cfgPath); errors.Is(err, os.ErrNotExist) {
-		if err := writeConfig(cfgPath, in, juno, p.Approve); err != nil {
+		if err := writeConfig(cfgPath, in, juno, p.Approve, p.Approvals); err != nil {
 			return nil, err
 		}
 		fresh = true
 	} else if err != nil {
 		return nil, err
-	} else if len(p.Approve) > 0 || p.MaxSteps > 0 || p.ContextWindow > 0 || p.Model != "" {
-		// the caller's values win for this run
-		keys := map[string]string{}
-		for k, v := range p.Approve {
-			keys["approve."+k] = v
+	} else {
+		// a config the store refuses fails here, with its own wording,
+		// before this run's keys are written over it
+		if _, err := store.LoadConfig(cfgPath); err != nil {
+			return nil, fmt.Errorf("%s", err)
 		}
-		if p.Model != "" {
-			keys["model"] = p.Model
-		}
-		if p.MaxSteps > 0 {
-			keys["max-steps"] = fmt.Sprint(p.MaxSteps)
-		}
-		if p.ContextWindow > 0 {
-			keys["context-window"] = fmt.Sprint(p.ContextWindow)
-		}
-		if err := setConfigKeys(cfgPath, keys); err != nil {
-			return nil, err
+		if len(p.Approve) > 0 || p.MaxSteps > 0 || p.ContextWindow > 0 || p.Model != "" || p.Approvals != "local" {
+			// the caller's values win for this run
+			keys := map[string]string{}
+			if p.Approvals != "local" {
+				// the driver's defaults, the caller's map on top,
+				// approve-always exact
+				ap, err := driverApprovals(p.Approvals, p.Approve)
+				if err != nil {
+					return nil, err
+				}
+				for k, v := range ap {
+					keys["approve."+k] = v
+				}
+				keys["approve-always"] = "exact"
+			} else {
+				for k, v := range p.Approve {
+					keys["approve."+k] = v
+				}
+			}
+			if p.Model != "" {
+				keys["model"] = p.Model
+			}
+			if p.MaxSteps > 0 {
+				keys["max-steps"] = fmt.Sprint(p.MaxSteps)
+			}
+			if p.ContextWindow > 0 {
+				keys["context-window"] = fmt.Sprint(p.ContextWindow)
+			}
+			if err := setConfigKeys(cfgPath, keys); err != nil {
+				return nil, err
+			}
 		}
 	}
 	// a config the store refuses must fail loudly, with its own wording:

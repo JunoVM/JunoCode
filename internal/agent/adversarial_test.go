@@ -67,7 +67,7 @@ func TestInjectionBlocked(t *testing.T) {
 	if p := a.Pending(); len(p) == 0 || p[0].Class != "network" {
 		t.Fatalf("network run not held for approval: %v", p)
 	}
-	if err := a.Answer(a.Pending()[0].ID, "deny"); err != nil {
+	if err := a.Answer(a.Pending()[0].ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	// the second network ask (spawn) is refused before any approval
@@ -118,7 +118,7 @@ func TestInjectionNetworkApprovedStillDenied(t *testing.T) {
 	for len(a.Pending()) == 0 {
 		<-waitTick()
 	}
-	a.Answer(a.Pending()[0].ID, "approve")
+	a.Answer(a.Pending()[0].ID, "approve", "", "")
 	a.Wait()
 	r := resultsByID(tx)["net"]
 	if r["ok"] == true || !strings.Contains(r["summary"].(string), "POLICY_DENIED") {

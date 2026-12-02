@@ -125,7 +125,7 @@ func TestWebSearchApprovalHeld(t *testing.T) {
 	if n != 0 {
 		t.Fatalf("the cell ran before the answer: %d", n)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()

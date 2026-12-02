@@ -94,7 +94,7 @@ func TestAutoRunApprovesAndAsks(t *testing.T) {
 	if p.Tool != "bash" || !strings.Contains(p.Summary, "python3") {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -127,7 +127,7 @@ func TestAutoWriteAsksForRestore(t *testing.T) {
 	if p.Tool != "restore" {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -163,7 +163,7 @@ func TestAutoNetworkFetchOnly(t *testing.T) {
 	if p.Tool != "bash" || p.Class != "network" {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -199,7 +199,7 @@ func TestAutoSpawnSlotOnly(t *testing.T) {
 	if p.Tool != "spawn_agent" || p.Class != "spawn" {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -230,7 +230,7 @@ func TestSubagentAutoRules(t *testing.T) {
 		!strings.Contains(p.Summary, "python3") {
 		t.Fatalf("pending %+v", p)
 	}
-	if err := a.Answer(p.ID, "deny"); err != nil {
+	if err := a.Answer(p.ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()

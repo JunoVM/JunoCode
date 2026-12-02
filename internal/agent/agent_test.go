@@ -109,7 +109,7 @@ func TestApprovalDeny(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if err := a.Answer(a.Pending()[0].ID, "deny"); err != nil {
+	if err := a.Answer(a.Pending()[0].ID, "deny", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
@@ -160,7 +160,7 @@ func TestNetworkAlwaysAsks(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if err := a.Answer(a.Pending()[0].ID, "approve"); err != nil {
+	if err := a.Answer(a.Pending()[0].ID, "approve", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()

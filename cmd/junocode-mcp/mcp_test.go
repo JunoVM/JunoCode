@@ -449,7 +449,9 @@ func TestSpawnWritesDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := string(b)
-	for _, want := range []string{"max-steps = 55", "approve.network = deny", "approve.run = ask", "juno-bin = " + juno} {
+	// approvals defaults to host: free inside the cell, the caller's map on
+	// top, and approve-always exact
+	for _, want := range []string{"max-steps = 55", "approve.network = deny", "approve.run = allow", "approve-always = exact", "juno-bin = " + juno} {
 		if !strings.Contains(cfg, want) {
 			t.Errorf("config lacks %q:\n%s", want, cfg)
 		}
@@ -464,6 +466,93 @@ func TestSpawnWritesDefaults(t *testing.T) {
 	}
 	if len(in.Sessions) != 0 {
 		t.Errorf("failed create recorded sessions %v", in.Sessions)
+	}
+}
+
+// spawn's approvals argument: host (the default) lets the cell's own work run
+// and asks at the boundary; strict writes auto on every class and refuses an
+// allow mode before anything is written; both set approve-always exact;
+// local keeps the store's defaults, today's behaviour.
+func TestSpawnApprovals(t *testing.T) {
+	ws := t.TempDir()
+	plan := filepath.Join(ws, "PLAN.md")
+	if err := os.WriteFile(plan, []byte("# plan\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	juno := filepath.Join(t.TempDir(), "juno")
+	if err := os.WriteFile(juno, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("JUNO_BIN", juno)
+	read := func(t *testing.T, root string) string {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join(root, "config/junocode/config"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	spawn := func(t *testing.T, name string, args string) string {
+		t.Helper()
+		root, err := instancePath(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.RemoveAll(filepath.Dir(root)) })
+		// already listening: spawn stops at session.create, UNKNOWN_OP
+		startFakeDaemon(t, root)
+		if _, err := toolSpawn([]byte(`{"name":"` + name + `","workspace":"` + ws + `","prompt":"read PLAN.md","plan_file":"` + plan + `"` + args + `}`)); err != nil {
+			var pe *proto.Error
+			if !errors.As(err, &pe) || pe.Code != proto.ErrUnknownOp {
+				t.Fatalf("want UNKNOWN_OP from the fake daemon, got %v", err)
+			}
+		} else {
+			t.Fatal("spawn accepted: it must stop at the fake daemon")
+		}
+		return root
+	}
+
+	// host, the default: free inside the cell, ask at the boundary
+	hostCfg := read(t, spawn(t, "approvals-host", ``))
+	for _, want := range []string{"approve.run = allow", "approve.write = allow-workspace",
+		"approve.network = ask", "approve.spawn = auto", "approve-always = exact"} {
+		if !strings.Contains(hostCfg, want) {
+			t.Errorf("host config lacks %q:\n%s", want, hostCfg)
+		}
+	}
+	// host takes an allow mode from the caller
+	read(t, spawn(t, "approvals-host-allow", `,"approve":{"spawn":"allow"}`))
+
+	// strict: auto on every class, approve-always exact
+	strictCfg := read(t, spawn(t, "approvals-strict", `,"approvals":"strict"`))
+	for _, want := range []string{"approve.run = auto", "approve.write = auto",
+		"approve.network = auto", "approve.spawn = auto", "approve-always = exact"} {
+		if !strings.Contains(strictCfg, want) {
+			t.Errorf("strict config lacks %q:\n%s", want, strictCfg)
+		}
+	}
+
+	// local: today's behaviour, the store's defaults and no approve-always
+	localCfg := read(t, spawn(t, "approvals-local", `,"approvals":"local"`))
+	if !strings.Contains(localCfg, "approve.run = ask") {
+		t.Errorf("local config lacks approve.run = ask:\n%s", localCfg)
+	}
+	if strings.Contains(localCfg, "approve-always") {
+		t.Errorf("local wrote approve-always:\n%s", localCfg)
+	}
+
+	// strict refuses an allow mode, before anything is written
+	allowRoot, err := instancePath("approvals-allow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(filepath.Dir(allowRoot)) })
+	if _, err := toolSpawn([]byte(`{"name":"approvals-allow","workspace":"` + ws + `","prompt":"read PLAN.md","plan_file":"` + plan + `","approvals":"strict","approve":{"run":"allow"}}`)); err == nil ||
+		err.Error() != "approvals=strict: allow modes would bypass the host; use approvals=host or local" {
+		t.Errorf("allow under strict: err = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(allowRoot, "config/junocode/config")); err == nil {
+		t.Error("the config was written before the refusal")
 	}
 }
 
@@ -539,6 +628,26 @@ func TestSpawnSuccess(t *testing.T) {
 // approve picks the pending approval out of session.list and answers it;
 // tail trims; cancel ends the turn; stop refuses while a turn runs and
 // passes force through.
+// junocode_approve names the pending action: without class and summary
+// nothing is approved, and the call is refused before it reaches the daemon.
+func TestApproveNeedsClassAndSummary(t *testing.T) {
+	root := mcpRoot(t)
+	in := &Instance{Name: "appr", Workspace: "/tmp/w", Created: 1, Sessions: []string{"deadbeef"}}
+	if err := in.save(root); err != nil {
+		t.Fatal(err)
+	}
+	base := `{"name":"` + root + `","session":"deadbeef","decision":"yes"`
+	for _, args := range []string{
+		base + `}`,
+		base + `,"class":"network"}`,
+		base + `,"summary":"fetch http://x"}`,
+	} {
+		if _, err := toolApprove([]byte(args)); err == nil || !strings.Contains(err.Error(), "class and summary") {
+			t.Errorf("%s: err = %v, want the class and summary requirement", args, err)
+		}
+	}
+}
+
 func TestApproveTailCancelStop(t *testing.T) {
 	root := mcpRoot(t)
 	in := &Instance{Name: "full", Workspace: "/tmp/w", Created: 1, Sessions: []string{"deadbeef"}}
@@ -559,7 +668,7 @@ func TestApproveTailCancelStop(t *testing.T) {
 		}}}
 	})
 	f.on("agent.approve", func(req proto.Request) proto.Reply {
-		answered = req.Approval + ":" + req.Decision
+		answered = req.Approval + ":" + req.Decision + ":" + req.Class + ":" + req.Summary
 		return proto.Reply{}
 	})
 	f.on("agent.cancel", func(req proto.Request) proto.Reply {
@@ -580,12 +689,12 @@ func TestApproveTailCancelStop(t *testing.T) {
 		return proto.Reply{}
 	})
 
-	// approve yes
-	got, err := toolApprove([]byte(`{"name":"` + root + `","session":"deadbeef","decision":"yes"}`))
+	// approve yes, with the pending action's class and summary
+	got, err := toolApprove([]byte(`{"name":"` + root + `","session":"deadbeef","decision":"yes","class":"network","summary":"fetch http://x"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if answered != "ap1:approve" {
+	if answered != "ap1:approve:network:fetch http://x" {
 		t.Errorf("answered %q", answered)
 	}
 	if m := got.(map[string]any); m["decision"] != "approve" {
@@ -692,7 +801,7 @@ func TestSpawnPlanOutsideWorkspaceRefused(t *testing.T) {
 func TestWriteConfigCallerModel(t *testing.T) {
 	cfg := filepath.Join(t.TempDir(), "config")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	if err := writeConfig(cfg, &Instance{Name: "m", Model: "glm-x"}, "/bin/true", nil); err != nil {
+	if err := writeConfig(cfg, &Instance{Name: "m", Model: "glm-x"}, "/bin/true", nil, "local"); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(cfg)

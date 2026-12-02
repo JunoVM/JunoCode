@@ -233,6 +233,37 @@ func TestCheckApproveAuto(t *testing.T) {
 	}
 }
 
+// approve-always takes class (the default) and exact, nothing else: what an
+// "always" answer grants.
+func TestApproveAlwaysConfig(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config")
+	for _, v := range []string{"class", "exact"} {
+		if err := os.WriteFile(p, []byte("approve-always = "+v+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := LoadConfig(p)
+		if err != nil {
+			t.Fatalf("%s: %v", v, err)
+		}
+		if c.ApproveAlways != v {
+			t.Errorf("approve-always = %q, want %q", c.ApproveAlways, v)
+		}
+	}
+	// absent: the default
+	c, err := LoadConfig(filepath.Join(t.TempDir(), "none"))
+	if err != nil || c.ApproveAlways != "class" {
+		t.Fatalf("defaults: approve-always = %q, %v", c.ApproveAlways, err)
+	}
+	for _, bad := range []string{"always", "ALWAYS", ""} {
+		if err := os.WriteFile(p, []byte("approve-always = "+bad+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadConfig(p); err == nil {
+			t.Errorf("approve-always = %q accepted", bad)
+		}
+	}
+}
+
 // thinking and effort are anthropic-only keys: off/adaptive and the effort
 // levels, absent by default, refused otherwise.
 func TestThinkingEffortConfig(t *testing.T) {

@@ -60,9 +60,12 @@ type Config struct {
 	Spawner     Spawner
 	Tx          Log
 	// Emit publishes an event (name without prefix, e.g. "tool_call").
-	Emit     func(event string, data map[string]any)
-	Approve  map[string]string
-	MaxSteps int
+	Emit    func(event string, data map[string]any)
+	Approve map[string]string
+	// ApproveAlways is what an "always" answer grants: "class" (default,
+	// the whole approval class) or "exact" (only class+summary).
+	ApproveAlways string
+	MaxSteps      int
 	// TokenBudget caps prompt+completion tokens for the session, children
 	// included; 0 is unlimited.
 	TokenBudget int
@@ -117,13 +120,17 @@ type Agent struct {
 	busy    bool
 	cancel  context.CancelFunc
 	approve map[string]string
-	pend    map[string]*pending
-	seq     int64
-	nAppr   int
-	nCall   int
-	slots   []slotState
-	nCP     int
-	done    chan struct{}
+	// alwaysExact holds class+"\x00"+summary of the actions an "always"
+	// answer granted when ApproveAlways is "exact": only that exact action
+	// is remembered, never the class.
+	alwaysExact map[string]bool
+	pend        map[string]*pending
+	seq         int64
+	nAppr       int
+	nCall       int
+	slots       []slotState
+	nCP         int
+	done        chan struct{}
 
 	// background bash jobs: their context is the agent's, not a turn's, so
 	// they outlive the call and the turn that started them; Close stops them.
@@ -182,7 +189,8 @@ func New(cfg Config) *Agent {
 		cfg.ContextReserve = 16000
 	}
 	a := &Agent{cfg: cfg, approve: map[string]string{}, pend: map[string]*pending{}, diffs: map[string]string{}, images: map[string][]provider.Image{},
-		jobs: map[int]*bgJob{}}
+		alwaysExact: map[string]bool{},
+		jobs:        map[int]*bgJob{}}
 	a.bgCtx, a.bgCancel = context.WithCancel(context.Background())
 	if cfg.Pool != nil {
 		a.slots = make([]slotState, cfg.Pool.Size())
@@ -418,8 +426,11 @@ func (a *Agent) Cancel() {
 	}
 }
 
-// Answer resolves a pending approval: "approve", "deny" or "always".
-func (a *Agent) Answer(id, decision string) error {
+// Answer resolves a pending approval: "approve", "deny" or "always". Class
+// and summary name the action being approved: empty accepts whatever is
+// pending (the terminal client), a different value is refused, so a host
+// driven through the MCP tools can only answer for the action it saw.
+func (a *Agent) Answer(id, decision, class, summary string) error {
 	if decision != "approve" && decision != "deny" && decision != "always" {
 		return fmt.Errorf("agent: decision must be approve, deny or always")
 	}
@@ -428,6 +439,12 @@ func (a *Agent) Answer(id, decision string) error {
 	a.mu.Unlock()
 	if p == nil {
 		return fmt.Errorf("agent: no pending approval %q", id)
+	}
+	if class != "" && class != p.Class {
+		return fmt.Errorf("approval ID is class %s, not %s", p.Class, class)
+	}
+	if summary != "" && summary != p.Summary {
+		return fmt.Errorf("approval ID: summary does not match the pending action")
 	}
 	select {
 	case p.ch <- decision:
@@ -711,6 +728,18 @@ func (a *Agent) approvalSub(ctx context.Context, sub, class, tool, callID, summa
 			return true, ""
 		}
 	}
+	// approve-always = exact: an "always" answer remembered this exact
+	// action (class and summary), so the same call needs no new prompt.
+	// Network is never remembered.
+	if class != "network" && a.cfg.ApproveAlways == "exact" {
+		a.mu.Lock()
+		hit := a.alwaysExact[class+"\x00"+summary]
+		a.mu.Unlock()
+		if hit {
+			a.rec("decision", tag(map[string]any{"call": callID, "class": class, "decision": "approve", "by": "always:exact"}))
+			return true, ""
+		}
+	}
 	a.mu.Lock()
 	a.nAppr++
 	id := fmt.Sprintf("ap%d", a.nAppr)
@@ -731,7 +760,11 @@ func (a *Agent) approvalSub(ctx context.Context, sub, class, tool, callID, summa
 	a.mu.Lock()
 	delete(a.pend, id)
 	if d == "always" && class != "network" {
-		a.approve[class] = map[bool]string{true: "allow-workspace", false: "allow"}[class == "write"]
+		if a.cfg.ApproveAlways == "exact" {
+			a.alwaysExact[class+"\x00"+summary] = true
+		} else {
+			a.approve[class] = map[bool]string{true: "allow-workspace", false: "allow"}[class == "write"]
+		}
 	}
 	a.mu.Unlock()
 	by := "user"

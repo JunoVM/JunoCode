@@ -127,7 +127,7 @@ func TestEditDiffOnApprovalAndResult(t *testing.T) {
 		t.Fatalf("approval diff = %q", d)
 	}
 	id, _ := appr[0]["id"].(string)
-	if err := a.Answer(id, "approve"); err != nil {
+	if err := a.Answer(id, "approve", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Wait()
