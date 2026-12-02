@@ -385,7 +385,7 @@ func TestSpawnConfigValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(filepath.Dir(root)) })
+	t.Cleanup(func() { os.RemoveAll(root) })
 	if _, err := toolSpawn([]byte(`{"name":"validation","workspace":"` + ws + `","prompt":"read PLAN.md","plan_file":"` + plan + `"}`)); err == nil {
 		t.Fatal("spawn without juno-bin accepted")
 	} else if !strings.Contains(err.Error(), "juno-bin") {
@@ -432,7 +432,7 @@ func TestSpawnWritesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(filepath.Dir(root)) })
+	t.Cleanup(func() { os.RemoveAll(root) })
 	// the daemon is already listening: spawn goes straight to create,
 	// which the fake daemon (no ops registered) refuses
 	startFakeDaemon(t, root)
@@ -498,7 +498,7 @@ func TestSpawnApprovals(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { os.RemoveAll(filepath.Dir(root)) })
+		t.Cleanup(func() { os.RemoveAll(root) })
 		// already listening: spawn stops at session.create, UNKNOWN_OP
 		startFakeDaemon(t, root)
 		if _, err := toolSpawn([]byte(`{"name":"` + name + `","workspace":"` + ws + `","prompt":"read PLAN.md","plan_file":"` + plan + `"` + args + `}`)); err != nil {
@@ -546,7 +546,7 @@ func TestSpawnApprovals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(filepath.Dir(allowRoot)) })
+	t.Cleanup(func() { os.RemoveAll(allowRoot) })
 	if _, err := toolSpawn([]byte(`{"name":"approvals-allow","workspace":"` + ws + `","prompt":"read PLAN.md","plan_file":"` + plan + `","approvals":"strict","approve":{"run":"allow"}}`)); err == nil ||
 		err.Error() != "approvals=strict: allow modes would bypass the host; use approvals=host or local" {
 		t.Errorf("allow under strict: err = %v", err)
@@ -573,7 +573,7 @@ func TestSpawnSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(filepath.Dir(root)) })
+	t.Cleanup(func() { os.RemoveAll(root) })
 	fd := startFakeDaemon(t, root)
 	fd.on("session.create", func(req proto.Request) proto.Reply {
 		if req.Kind != "agent" || req.Cwd != ws {
