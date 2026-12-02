@@ -63,7 +63,11 @@ Report what the run changed and what you checked yourself. Run the tests before 
 
 ## Approvals
 
-The agent asks before it runs, writes, uses the network or spawns cells, depending on the instance's `approve.*` keys. Attach with `junocode SESSION`, read the summary, and answer `y`, `n` or `a`. Never answer `a` (always) without the user's say-so: it sets the policy for that class for every later run.
+The agent asks before it runs, writes, uses the network or spawns cells, depending on the instance's `approve.*` keys. `junocode wait` exits 2 and prints the class and summary. Show them to the user and ask. Then answer by attaching; from a script, send the answer as its own message, which means a blank line after it:
+
+    printf 'y\n\n' | junocode SESSION      # n denies, a means always
+
+The agent carries on, and `junocode wait` ends with the turn as before. Never answer `a` (always) without the user's say-so: it sets the policy for that class for every later run.
 
 ## Finish
 
