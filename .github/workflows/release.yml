@@ -1,11 +1,19 @@
 # Copyright 2026, Dario Casalinuovo.
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# A v* tag builds static junocode binaries for every Linux architecture Go
-# supports and attaches them to the GitHub release, with SHA256SUMS.
+# A v* tag (or a manual run naming an existing tag) builds static junocode
+# binaries for every Linux architecture Go supports and attaches them to the
+# GitHub release, with SHA256SUMS.
 name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to rebuild and upload, e.g. v0.1.0"
+        required: true
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
   contents: write
 jobs:
@@ -13,6 +21,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -20,7 +30,7 @@ jobs:
         run: |
           for t in amd64:x86_64 arm64:aarch64 arm:armv7 386:i386 riscv64:riscv64 ppc64le:ppc64le s390x:s390x loong64:loong64 mips:mips mipsle:mipsel mips64:mips64 mips64le:mips64el; do
             goarch=${t%%:*}; arch=${t#*:}
-            name=junocode-${GITHUB_REF_NAME}-linux-$arch
+            name=junocode-${TAG}-linux-$arch
             mkdir -p stage/$name
             CGO_ENABLED=0 GOOS=linux GOARCH=$goarch GOARM=7 GOMIPS=softfloat GOMIPS64=softfloat \
               go build -trimpath -ldflags="-s -w" -o stage/$name/ ./cmd/junocode ./cmd/junocoded ./cmd/junocode-mcp ./cmd/juno-mcp
@@ -32,6 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber junocode-*.tar.gz SHA256SUMS
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber junocode-*.tar.gz SHA256SUMS
