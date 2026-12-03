@@ -29,6 +29,21 @@ func TestConfig(t *testing.T) {
 	}
 }
 
+func TestConfigCellBackend(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config")
+	os.WriteFile(p, []byte("cell-backend = qemu\ncell-qemu-kernel = /boot/k\ncell-qemu-initrd = /i/initrd.img\n"), 0o600)
+	c, err := LoadConfig(p)
+	if err != nil || c.CellBackend != "qemu" || c.CellQemuKernel != "/boot/k" || c.CellQemuInitrd != "/i/initrd.img" {
+		t.Fatalf("%+v %v", c, err)
+	}
+	for _, bad := range []string{"cell-backend = docker\n", "cell-qemu-kernel = boot/k\n", "cell-qemu-initrd = i.img\n"} {
+		os.WriteFile(p, []byte(bad), 0o600)
+		if _, err := LoadConfig(p); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+}
+
 func TestMetaAndTranscript(t *testing.T) {
 	d := Dirs{Data: t.TempDir()}
 	id := NewID()

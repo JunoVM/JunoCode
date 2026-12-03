@@ -77,6 +77,9 @@ func (e *Env) cellOpts() []string {
 	return o
 }
 
+// qemu reports whether agent cells boot on juno's qemu backend.
+func (e *Env) qemu() bool { return e.Cfg.CellBackend == "qemu" }
+
 // ccacheDir is the shared compiler cache, created private.
 func ccacheDir() (string, error) {
 	base := os.Getenv("XDG_CACHE_HOME")

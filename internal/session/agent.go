@@ -38,6 +38,9 @@ type junoSandbox struct {
 }
 
 func (j *junoSandbox) opts(roWorkspace bool) []string {
+	if j.env.qemu() {
+		return j.qemuOpts(roWorkspace)
+	}
 	o := append([]string{"--preset", "agent"}, j.env.rootOpts()...)
 	o = append(o, "--cwd", j.ws, "--env", "HOME=/tmp")
 	if roWorkspace {
@@ -56,9 +59,34 @@ func (j *junoSandbox) opts(roWorkspace bool) []string {
 	return o
 }
 
+// qemuOpts is a cell on juno's qemu backend: a VM with its own kernel, the
+// host root read-only and the workspace shared in. The VM is the boundary, so
+// the ns-only settings (landlock, user, idmap, masks, egress proxy,
+// delegation) are not passed; juno would refuse them.
+func (j *junoSandbox) qemuOpts(roWorkspace bool) []string {
+	o := []string{"--preset", "agent", "--backend", "qemu",
+		"--qemu.kernel", j.env.Cfg.CellQemuKernel, "--qemu.initrd", j.env.Cfg.CellQemuInitrd,
+		"--root", "host-ro", "--cwd", j.ws, "--env", "HOME=/tmp", "--tmpfs", "/tmp"}
+	if roWorkspace {
+		o = append(o, "--bind-ro", j.ws+":"+j.ws)
+	} else {
+		o = append(o, "--bind", j.ws+":"+j.ws)
+		if n := j.env.Cfg.PoolJobs; n > 0 {
+			o = append(o, "--env", "MAKEFLAGS=-j"+strconv.Itoa(n), "--env", "CMAKE_BUILD_PARALLEL_LEVEL="+strconv.Itoa(n))
+		}
+	}
+	if j.policy != "" {
+		o = append(o, "--policy", j.policy)
+	}
+	return o
+}
+
 // sessionOpts are the session cell's own settings: the idmap and the egress
 // allowlist. Child cells inherit only the root kind.
 func (j *junoSandbox) sessionOpts() []string {
+	if j.env.qemu() {
+		return nil
+	}
 	return append(j.env.idmapOpts(), j.env.egressOpts()...)
 }
 
@@ -387,7 +415,11 @@ func startAgentCell(ctx context.Context, env *Env, j *junoSandbox) (agent.Pool, 
 	}
 	var err error
 	var pool agent.Pool
-	if env.Cfg.Spawn != "sibling" {
+	if env.qemu() {
+		if env.Cfg.CellQemuKernel == "" || env.Cfg.CellQemuInitrd == "" {
+			return nil, &proto.Error{Code: proto.ErrInvalid, Msg: "cell-backend = qemu needs cell-qemu-kernel and cell-qemu-initrd"}
+		}
+	} else if env.Cfg.Spawn != "sibling" {
 		args := append(j.opts(false), j.sessionOpts()...)
 		args = append(args, "--delegate", "--delegate-max-cells", strconv.Itoa(env.Cfg.Pool),
 			"--delegate-max-disk", strconv.FormatInt(int64(env.Cfg.Pool)*env.Cfg.PoolDisk, 10))

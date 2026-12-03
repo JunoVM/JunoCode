@@ -110,6 +110,11 @@ type Config struct {
 	// (upper dir in the cell's data dir, removed with the cell). Slots and
 	// child cells inherit it.
 	CellRoot string
+	// CellBackend is juno's backend for agent cells: "ns" (default) or
+	// "qemu", a VM per cell booted from CellQemuKernel and CellQemuInitrd.
+	CellBackend    string
+	CellQemuKernel string
+	CellQemuInitrd string
 	// CellIDMap is the idmap of the agent session cell: "" (juno's default,
 	// no --idmap), "single" or "full" (needs a subuid range).
 	CellIDMap string
@@ -297,6 +302,20 @@ func LoadConfig(path string) (Config, error) {
 				return c, fmt.Errorf("%s:%d: cell-root must be host-ro or overlay", path, n)
 			}
 			c.CellRoot = v
+		case "cell-backend":
+			if v != "ns" && v != "qemu" {
+				return c, fmt.Errorf("%s:%d: cell-backend must be ns or qemu", path, n)
+			}
+			c.CellBackend = v
+		case "cell-qemu-kernel", "cell-qemu-initrd":
+			if !filepath.IsAbs(v) {
+				return c, fmt.Errorf("%s:%d: %s must be an absolute path", path, n, k)
+			}
+			if k == "cell-qemu-kernel" {
+				c.CellQemuKernel = v
+			} else {
+				c.CellQemuInitrd = v
+			}
 		case "cell-idmap":
 			if v != "single" && v != "full" {
 				return c, fmt.Errorf("%s:%d: cell-idmap must be single or full", path, n)

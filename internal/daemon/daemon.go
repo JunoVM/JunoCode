@@ -72,6 +72,10 @@ func New(dirs store.Dirs, cfg store.Config) (*Server, error) {
 		return nil, err
 	}
 	jn := &junogo.Juno{Bin: cfg.JunoBin}
+	if cfg.CellBackend == "qemu" {
+		// configuring the qemu backend is the opt-in juno's boot guard asks for
+		jn.Env = append(os.Environ(), "JUNO_QEMU_BOOT=1")
+	}
 	profiles, err := cfg.ResolvedProfiles()
 	if err != nil {
 		return nil, err
