@@ -65,9 +65,13 @@ func (j *junoSandbox) opts(roWorkspace bool) []string {
 // the ns-only settings (landlock, user, idmap, masks, egress proxy,
 // delegation) are not passed; juno would refuse them.
 func (j *junoSandbox) qemuOpts(roWorkspace bool) []string {
+	root := "host-ro"
+	if img := j.env.Cfg.CellImage; img != "" {
+		root = "image:" + img
+	}
 	o := []string{"--preset", "agent", "--backend", "qemu",
 		"--qemu.kernel", j.env.Cfg.CellQemuKernel, "--qemu.initrd", j.env.Cfg.CellQemuInitrd,
-		"--root", "host-ro", "--cwd", j.ws, "--env", "HOME=/tmp", "--tmpfs", "/tmp"}
+		"--root", root, "--cwd", j.ws, "--env", "HOME=/tmp", "--tmpfs", "/tmp"}
 	if roWorkspace {
 		o = append(o, "--bind-ro", j.ws+":"+j.ws)
 	} else {

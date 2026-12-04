@@ -139,9 +139,12 @@ func (e *Env) userOpts() []string {
 	return nil
 }
 
-// rootOpts is the root of agent cells: host-ro (default) or overlay. Slots
-// and child cells inherit it.
+// rootOpts is the root of agent cells: host-ro (default), overlay or the
+// configured image. Slots and child cells inherit it.
 func (e *Env) rootOpts() []string {
+	if e.Cfg.CellImage != "" {
+		return []string{"--root", "image:" + e.Cfg.CellImage}
+	}
 	r := e.Cfg.CellRoot
 	if r == "" {
 		r = "host-ro"

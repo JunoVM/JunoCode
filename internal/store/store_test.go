@@ -44,6 +44,21 @@ func TestConfigCellBackend(t *testing.T) {
 	}
 }
 
+func TestConfigCellImage(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config")
+	os.WriteFile(p, []byte("cell-image = debian:12-slim\n"), 0o600)
+	c, err := LoadConfig(p)
+	if err != nil || c.CellImage != "debian:12-slim" {
+		t.Fatalf("%+v %v", c, err)
+	}
+	for _, bad := range []string{"cell-image = ../x\n", "cell-image = a/b\n", "cell-image = .hidden\n", "cell-image = a b\n"} {
+		os.WriteFile(p, []byte(bad), 0o600)
+		if _, err := LoadConfig(p); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+}
+
 func TestMetaAndTranscript(t *testing.T) {
 	d := Dirs{Data: t.TempDir()}
 	id := NewID()
