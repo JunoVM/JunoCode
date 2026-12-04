@@ -14,6 +14,7 @@ import (
 
 	"github.com/JunoVM/JunoVM/go"
 	"github.com/JunoVM/junocode/internal/provider"
+	"github.com/JunoVM/junocode/internal/session"
 	"github.com/JunoVM/junocode/internal/store"
 	"github.com/JunoVM/junocode/internal/web"
 )
@@ -37,7 +38,7 @@ func keyedSearchRoutes(jn *junogo.Juno, cfg store.Config, secrets string) (map[s
 		helper := &provider.Route{
 			Juno: jn, Cell: "jc-web-" + name, Name: "web-" + name,
 			Base: rt.Base, Header: rt.Header, Secret: name, SecretsDir: secrets,
-			Policy: cfg.DefaultPolicy, MemFallback: cfg.MemFallback,
+			Policy: cfg.DefaultPolicy, MemFallback: cfg.MemFallback, Limits: session.LimitOpts(cfg),
 		}
 		if sp, e := filepath.EvalSymlinks(secrets); e == nil {
 			helper.Masks = []string{sp}

@@ -24,14 +24,18 @@ func main() {
 	}
 	cfgPath := flag.String("config", "", "config file (default $XDG_CONFIG_HOME/junocode/config)")
 	auto := flag.Bool("autostart", false, "started on demand by a client: exit after daemon-idle-exit minutes unused")
+	var lim [3]int64
+	flag.Int64Var(&lim[0], "cell-mem", 0, "cap every cell at this many bytes of memory (overrides cell-mem)")
+	flag.Int64Var(&lim[1], "cell-disk-max", 0, "cap every cell's disk layer in bytes (overrides cell-disk-max)")
+	flag.Int64Var(&lim[2], "cell-pids", 0, "cap every cell's pids (overrides cell-pids)")
 	flag.Parse()
-	if err := run(*cfgPath, *auto); err != nil {
+	if err := run(*cfgPath, *auto, lim); err != nil {
 		fmt.Fprintln(os.Stderr, "junocoded:", err)
 		os.Exit(1)
 	}
 }
 
-func run(cfgPath string, auto bool) error {
+func run(cfgPath string, auto bool, lim [3]int64) error {
 	dirs, err := store.DefaultDirs()
 	if err != nil {
 		return err
@@ -46,6 +50,7 @@ func run(cfgPath string, auto bool) error {
 	if err != nil {
 		return err
 	}
+	cfg.SetCellLimits(lim[0], lim[1], lim[2])
 	srv, err := daemon.New(dirs, cfg)
 	if err != nil {
 		return err

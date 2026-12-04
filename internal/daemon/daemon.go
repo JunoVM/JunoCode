@@ -68,7 +68,8 @@ func New(dirs store.Dirs, cfg store.Config) (*Server, error) {
 		return nil, err
 	}
 	secrets := dirs.Secrets(cfg)
-	if err := store.Private(secrets); err != nil {
+	// under a sub-broker the secrets stay on the host, outside the cell
+	if err := store.Private(secrets); err != nil && os.Getenv("JUNO_BROKER") == "" {
 		return nil, err
 	}
 	jn := &junogo.Juno{Bin: cfg.JunoBin}
@@ -102,7 +103,8 @@ func New(dirs store.Dirs, cfg store.Config) (*Server, error) {
 			hdr = "x-api-key"
 		}
 		rt := &provider.Route{Juno: jn, Cell: cell, Name: name, Base: p.BaseURL, Secret: p.Secret,
-			Header: hdr, SecretsDir: secrets, Policy: cfg.DefaultPolicy, MemFallback: cfg.MemFallback}
+			Header: hdr, SecretsDir: secrets, Policy: cfg.DefaultPolicy, MemFallback: cfg.MemFallback,
+			Limits: session.LimitOpts(cfg)}
 		if sp, e := filepath.EvalSymlinks(secrets); e == nil {
 			rt.Masks = []string{sp}
 		}

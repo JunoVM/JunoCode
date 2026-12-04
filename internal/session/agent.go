@@ -52,6 +52,7 @@ func (j *junoSandbox) opts(roWorkspace bool) []string {
 		o = append(o, j.env.poolOpts()...)
 	}
 	o = append(o, j.env.cellOpts()...)
+	o = append(o, j.env.limitOpts()...)
 	o = append(o, j.env.userOpts()...)
 	if j.policy != "" {
 		o = append(o, "--policy", j.policy)
@@ -164,6 +165,7 @@ func (j *junoSandbox) proxyOpts(exe string, allow []string) []string {
 	o := append([]string{"--preset", "agent"}, j.env.rootOpts()...)
 	o = append(o, "--env", "HOME=/tmp", "--net", "none", "--bind-ro", exe+":"+cellFetch)
 	o = append(o, j.env.cellOpts()...)
+	o = append(o, j.env.limitOpts()...)
 	o = append(o, j.env.userOpts()...)
 	if j.policy != "" {
 		o = append(o, "--policy", j.policy)
@@ -212,8 +214,15 @@ func (p *slotPool) slotSpec(slot string) []string {
 	ws := p.j.ws
 	args := []string{"run", "-d", "--json", "--name", slot, "--preset", "agent"}
 	args = append(args, p.j.env.rootOpts()...)
-	args = append(args, "--cwd", ws, "--env", "HOME=/tmp", "--bind-cow", ws+":"+ws, "--landlock-rw", ws, "--pids", "64",
-		"--disk-max", strconv.FormatInt(p.disk, 10))
+	pids := int64(64)
+	if c := p.j.env.Cfg.CellPids; c > 0 && c < pids {
+		pids = c
+	}
+	args = append(args, "--cwd", ws, "--env", "HOME=/tmp", "--bind-cow", ws+":"+ws, "--landlock-rw", ws,
+		"--pids", strconv.FormatInt(pids, 10), "--disk-max", strconv.FormatInt(p.disk, 10))
+	if m := p.j.env.Cfg.CellMem; m > 0 {
+		args = append(args, "--mem", strconv.FormatInt(m, 10))
+	}
 	// the build dir is its own layer, mounted after (over) the workspace's
 	if b := p.build(); b != "" {
 		args = append(args, "--bind-cow", b+":"+b)

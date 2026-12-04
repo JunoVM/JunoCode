@@ -77,6 +77,22 @@ func (e *Env) cellOpts() []string {
 	return o
 }
 
+func (e *Env) limitOpts() []string { return LimitOpts(e.Cfg) }
+
+// LimitOpts caps a cell at cell-mem, cell-disk-max and cell-pids.
+func LimitOpts(c store.Config) []string {
+	var o []string
+	for _, l := range []struct {
+		opt string
+		v   int64
+	}{{"--mem", c.CellMem}, {"--disk-max", c.CellDisk}, {"--pids", c.CellPids}} {
+		if l.v > 0 {
+			o = append(o, l.opt, strconv.FormatInt(l.v, 10))
+		}
+	}
+	return o
+}
+
 // qemu reports whether agent cells boot on juno's qemu backend.
 func (e *Env) qemu() bool { return e.Cfg.CellBackend == "qemu" }
 
@@ -263,6 +279,7 @@ func Create(ctx context.Context, env *Env, p CreateParams) (*Session, error) {
 	opts := append([]string{"--preset", "agent", "--root", "host-ro",
 		"--bind", cwd + ":" + cwd, "--landlock-rw", cwd, "--cwd", cwd,
 		"--env", "HOME=/tmp", "--bind-ro", rc + ":" + rcInCell}, env.cellOpts()...)
+	opts = append(opts, env.limitOpts()...)
 	term := p.Env["TERM"]
 	if !termRe.MatchString(term) {
 		term = "xterm-256color"

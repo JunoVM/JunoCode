@@ -128,10 +128,13 @@ type Config struct {
 	TokenBudget int    // prompt+completion tokens per agent session, children included; 0 = unlimited
 	Pool        int    // cell slots per agent session
 	PoolDisk    int64  // per-slot layer cap in bytes
-	PoolBuild   string // build dir relative to the workspace, own cow layer per slot
-	PoolBase    string // command that prepares the build dir (pool_prepare)
-	PoolCcache  bool   // share a compiler cache between slots
-	PoolJobs    int    // parallel jobs hint for slots; 0 = unset
+	// CellMem, CellDisk and CellPids cap every cell the daemon starts (0 =
+	// juno's default); a delegating parent with quotas needs them set.
+	CellMem, CellDisk, CellPids int64
+	PoolBuild                   string // build dir relative to the workspace, own cow layer per slot
+	PoolBase                    string // command that prepares the build dir (pool_prepare)
+	PoolCcache                  bool   // share a compiler cache between slots
+	PoolJobs                    int    // parallel jobs hint for slots; 0 = unset
 	// ContextWindow is the model's context in tokens; ContextReserve is kept
 	// free for the reply.
 	ContextWindow  int
@@ -442,6 +445,19 @@ func LoadConfig(path string) (Config, error) {
 				return c, fmt.Errorf("%s:%d: bad pool-disk", path, n)
 			}
 			c.PoolDisk = i
+		case "cell-mem", "cell-disk-max", "cell-pids":
+			i, err := strconv.ParseInt(v, 10, 64)
+			if err != nil || i < 1 {
+				return c, fmt.Errorf("%s:%d: bad %s", path, n, k)
+			}
+			switch k {
+			case "cell-mem":
+				c.CellMem = i
+			case "cell-disk-max":
+				c.CellDisk = i
+			default:
+				c.CellPids = i
+			}
 		case "pool-build-dir":
 			r, err := CleanBuildDir(v)
 			if err != nil {
@@ -520,6 +536,7 @@ func LoadConfig(path string) (Config, error) {
 	if err := sc.Err(); err != nil {
 		return c, err
 	}
+	c.SetCellLimits(0, 0, 0)
 	if _, err := c.ResolvedProfiles(); err != nil {
 		return c, fmt.Errorf("%s: %v", path, err)
 	}
@@ -705,4 +722,20 @@ func CleanBuildDir(v string) (string, error) {
 		return "", fmt.Errorf("%q must be a plain path below the workspace", v)
 	}
 	return r, nil
+}
+
+// SetCellLimits overrides the cell caps that are > 0; a slot never gets more
+// disk than any cell.
+func (c *Config) SetCellLimits(mem, disk, pids int64) {
+	for _, l := range []struct {
+		dst *int64
+		v   int64
+	}{{&c.CellMem, mem}, {&c.CellDisk, disk}, {&c.CellPids, pids}} {
+		if l.v > 0 {
+			*l.dst = l.v
+		}
+	}
+	if c.CellDisk > 0 && c.PoolDisk > c.CellDisk {
+		c.PoolDisk = c.CellDisk
+	}
 }

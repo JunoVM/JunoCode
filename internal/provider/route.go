@@ -44,6 +44,7 @@ type Route struct {
 	Policy      string
 	MemFallback string
 	Masks       []string // host paths hidden in the cell
+	Limits      []string // juno limit options (--mem, --disk-max, --pids)
 	// HeaderTimeout bounds the wait for response headers; 0 = 120 s.
 	HeaderTimeout time.Duration
 
@@ -60,8 +61,11 @@ func (r *Route) Options() []string {
 	for _, m := range r.Masks {
 		o = append(o, "--mask-opt", m)
 	}
+	o = append(o, r.Limits...)
 	o = append(o, "--egress-route", r.Name+"="+r.Base)
-	if r.Secret != "" {
+	// under a sub-broker the header and secret source are the delegating
+	// cell's, copied on the host for the same route; the key never enters
+	if r.Secret != "" && os.Getenv("JUNO_BROKER") == "" {
 		o = append(o, "--egress-route-header", r.Name+":"+r.Header+"=secret:"+r.Secret,
 			"--secret-source", "file:"+r.SecretsDir)
 	}

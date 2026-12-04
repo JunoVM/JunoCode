@@ -319,3 +319,16 @@ func TestSessionIdleStopConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigCellLimits(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config")
+	os.WriteFile(p, []byte("cell-mem = 1073741824\ncell-disk-max = 1048576\ncell-pids = 32\n"), 0o600)
+	c, err := LoadConfig(p)
+	if err != nil || c.CellMem != 1<<30 || c.CellDisk != 1<<20 || c.CellPids != 32 || c.PoolDisk != 1<<20 {
+		t.Fatalf("%+v %v", c, err)
+	}
+	os.WriteFile(p, []byte("cell-pids = 0\n"), 0o600)
+	if _, err := LoadConfig(p); err == nil {
+		t.Fatal("accepted cell-pids = 0")
+	}
+}
