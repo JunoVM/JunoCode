@@ -293,3 +293,31 @@ func TestRestartDropsPartial(t *testing.T) {
 		t.Fatalf("%v %v", e, notes)
 	}
 }
+
+func TestMockResponsesFinish(t *testing.T) {
+	ws := t.TempDir()
+	b, _ := json.Marshal(provider.MockScript{Responses: []provider.MockResponse{
+		{Match: "list", Command: "ls"}, {Text: "all done"}}})
+	p := filepath.Join(t.TempDir(), "r.json")
+	os.WriteFile(p, b, 0o600)
+	m, err := provider.NewMock(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, tx := newAgent(t, ws, m, map[string]string{"run": "allow"})
+	if err := a.Send("list files"); err != nil {
+		t.Fatal(err)
+	}
+	a.Wait()
+	c := tx.find("tool_call")
+	if len(c) != 1 || c[0]["name"] != "bash" {
+		t.Fatalf("tool_call records = %v", c)
+	}
+	if r := tx.find("tool_result"); len(r) != 1 || r[0]["ok"] != true {
+		t.Fatalf("tool_result records = %v", r)
+	}
+	e := tx.find("turn_end")
+	if len(e) != 1 || e[0]["reason"] == "max_steps" || e[0]["text"] != "all done" {
+		t.Fatalf("turn_end records = %v", e)
+	}
+}

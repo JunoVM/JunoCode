@@ -22,6 +22,13 @@ import (
 // With Steps the mock is a sequence instead: every call answers with the next
 // step whatever was asked, and after the last one with "(script finished)".
 // Tool calls in a step carry their arguments as JSON.
+//
+// A response entry answers once per user turn: when the last message is a
+// tool result the mock gives the final reply instead, the Text of the first
+// plain entry without tool calls, or "(done)". Command becomes a call to
+// propose_command when the request offers it (the shell), else to bash (the
+// agent); ToolCalls are sent as written, so they must name tools the session
+// offers.
 type MockScript struct {
 	Responses []MockResponse `json:"responses"`
 	Steps     []MockResponse `json:"steps,omitempty"`
@@ -97,6 +104,14 @@ func (m *Mock) pick(req Request) Response {
 		}
 		return out
 	}
+	if n := len(req.Messages); n > 0 && req.Messages[n-1].Role != "user" {
+		for _, c := range m.script.Responses {
+			if c.Match == "" && !c.Echo && c.Command == "" && len(c.ToolCalls) == 0 {
+				return Response{Text: c.Text, Usage: c.Usage}
+			}
+		}
+		return Response{Text: "(done)"}
+	}
 	q := lastUser(req)
 	var r *MockResponse
 	for i := range m.script.Responses {
@@ -126,9 +141,27 @@ func (m *Mock) pick(req Request) Response {
 	}
 	if r.Command != "" {
 		args, _ := json.Marshal(map[string]string{"command": r.Command})
-		out.ToolCalls = append(out.ToolCalls, ToolCall{ID: "mock", Name: ProposeCommand, Arguments: args})
+		out.ToolCalls = append(out.ToolCalls, ToolCall{ID: "mock", Name: commandTool(req), Arguments: args})
 	}
 	return out
+}
+
+// commandTool is the tool a Command shorthand calls: propose_command where
+// offered, else bash where offered.
+func commandTool(req Request) string {
+	bash := false
+	for _, t := range req.Tools {
+		switch t.Name {
+		case ProposeCommand:
+			return ProposeCommand
+		case "bash":
+			bash = true
+		}
+	}
+	if bash {
+		return "bash"
+	}
+	return ProposeCommand
 }
 
 // Complete implements Provider.
