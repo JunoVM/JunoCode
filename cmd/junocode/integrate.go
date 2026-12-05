@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 // integrate installs an integration into its host tool. For opencode it
-// copies the embedded command files and guidance, then adds two config
-// entries (the junocode MCP server and the instructions file). It reads
+// copies the embedded command files and guidance, then adds the config
+// entries: the junocode MCP server, the juno MCP server when juno-mcp sits
+// next to it, and the instructions file. It reads
 // only its own files: never opencode's auth or account files, and never
 // a config that has comments (a .jsonc is printed, not edited).
 package main
@@ -15,14 +16,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	opencode "github.com/JunoVM/junocode/integrations/opencode"
 )
 
 const integrateUsage = `usage: junocode integrate opencode [--project DIR] [--bin DIR] [--remove] [--dry-run]
 install the opencode integration: the seven command files, junocode.md and the
-mcp.junocode and instructions config entries. Without --project it goes to
+mcp.junocode, mcp.juno (when --bin holds juno-mcp) and instructions config
+entries. Without --project it goes to
 $XDG_CONFIG_HOME/opencode (default ~/.config/opencode); with --project DIR it
 goes to DIR/.opencode and DIR/opencode.json. A .jsonc config is never edited:
 its entries are printed to add by hand. --remove takes the integration back
@@ -35,7 +36,7 @@ func runIntegrate(args []string) int {
 	fs.SetOutput(os.Stderr)
 	fs.Usage = func() { fmt.Fprintln(os.Stderr, integrateUsage) }
 	project := fs.String("project", "", "install into DIR/.opencode for one project")
-	binFlag := fs.String("bin", "", "directory holding junocode-mcp")
+	binFlag := fs.String("bin", "", "directory holding junocode-mcp (and juno-mcp)")
 	remove := fs.Bool("remove", false, "uninstall the integration")
 	dry := fs.Bool("dry-run", false, "print the actions without changing anything")
 	var pos []string
@@ -92,6 +93,10 @@ func runIntegrate(args []string) int {
 	}
 	share := filepath.Join(target, "junocode") // SHARE
 	mcpBin := filepath.Join(bin, "junocode-mcp")
+	servers := map[string]string{"junocode": mcpBin}
+	if p := filepath.Join(bin, "juno-mcp"); isExecFile(p) {
+		servers["juno"] = p
+	}
 	instr := filepath.Join(share, "junocode.md")
 
 	cmdFiles, err := opencode.FS.ReadDir("command")
@@ -151,7 +156,7 @@ func runIntegrate(args []string) int {
 	}
 	printHand := func(verb string) {
 		fmt.Printf("opencode config %s has comments; %s these entries by hand:\n", jsoncPath, verb)
-		if b, err := json.MarshalIndent(handEntries(mcpBin, instr), "", "  "); err == nil {
+		if b, err := json.MarshalIndent(handEntries(servers, instr), "", "  "); err == nil {
 			fmt.Println(string(b))
 		}
 	}
@@ -181,7 +186,7 @@ func runIntegrate(args []string) int {
 			if err != nil {
 				return err
 			}
-			out, err := mergeConfig(b, mcpBin, instr)
+			out, err := mergeConfig(b, servers, instr)
 			if err != nil {
 				return fmt.Errorf("%s: %w", jsonPath, err)
 			}
@@ -191,14 +196,12 @@ func runIntegrate(args []string) int {
 			if err := updateFile(jsonPath, out); err != nil {
 				return err
 			}
-		default: // a fresh config from the embedded template
-			tmpl, err := opencode.FS.ReadFile("opencode.json")
+		default: // a fresh config holding only our entries
+			out, err := mergeConfig([]byte(`{"$schema":"https://opencode.ai/config.json"}`), servers, instr)
 			if err != nil {
 				return err
 			}
-			out := strings.ReplaceAll(string(tmpl), "JUNOCODE_BIN", bin)
-			out = strings.ReplaceAll(out, "JUNOCODE_SHARE", share)
-			if err := writeFile(jsonPath, []byte(out)); err != nil {
+			if err := writeFile(jsonPath, out); err != nil {
 				return err
 			}
 		}
@@ -262,31 +265,37 @@ func isFile(path string) bool {
 	return err == nil && fi.Mode().IsRegular()
 }
 
-// handEntries is our config entry pair as one JSON object, for a config
-// that is printed to be edited by hand.
-func handEntries(mcpPath, instrPath string) map[string]any {
-	return map[string]any{
-		"mcp": map[string]any{"junocode": map[string]any{
-			"type":    "local",
-			"command": []string{mcpPath},
-			"enabled": true,
-		}},
-		"instructions": []string{instrPath},
-	}
+// isExecFile reports whether path is an executable regular file.
+func isExecFile(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.Mode().IsRegular() && fi.Mode().Perm()&0111 != 0
 }
 
-// setEntries puts the junocode MCP server and the instructions file into
-// config m, keeping the other mcp servers and instructions already there.
-func setEntries(m map[string]any, mcpPath, instrPath string) {
+// mcpEntry is one local MCP server entry in opencode's format.
+func mcpEntry(path string) map[string]any {
+	return map[string]any{"type": "local", "command": []string{path}, "enabled": true}
+}
+
+// handEntries is our config entries as one JSON object, for a config
+// that is printed to be edited by hand.
+func handEntries(servers map[string]string, instrPath string) map[string]any {
+	mcp := map[string]any{}
+	for name, path := range servers {
+		mcp[name] = mcpEntry(path)
+	}
+	return map[string]any{"mcp": mcp, "instructions": []string{instrPath}}
+}
+
+// setEntries puts our MCP servers and the instructions file into config m,
+// keeping the other mcp servers and instructions already there.
+func setEntries(m map[string]any, servers map[string]string, instrPath string) {
 	mcp, _ := m["mcp"].(map[string]any)
 	if mcp == nil {
 		mcp = map[string]any{}
 		m["mcp"] = mcp
 	}
-	mcp["junocode"] = map[string]any{
-		"type":    "local",
-		"command": []string{mcpPath},
-		"enabled": true,
+	for name, path := range servers {
+		mcp[name] = mcpEntry(path)
 	}
 	switch v := m["instructions"].(type) {
 	case nil:
@@ -309,18 +318,18 @@ func setEntries(m map[string]any, mcpPath, instrPath string) {
 	}
 }
 
-// mergeConfig adds our two entries to config data and rewrites it with a
+// mergeConfig adds our entries to config data and rewrites it with a
 // two-space indent and a trailing newline.
-func mergeConfig(data []byte, mcpPath, instrPath string) ([]byte, error) {
+func mergeConfig(data []byte, servers map[string]string, instrPath string) ([]byte, error) {
 	var m map[string]any
 	if err := json.Unmarshal(data, &m); err != nil {
 		return nil, err
 	}
-	setEntries(m, mcpPath, instrPath)
+	setEntries(m, servers, instrPath)
 	return indentJSON(m)
 }
 
-// stripConfig takes our two entries back out of config data, dropping
+// stripConfig takes our entries back out of config data, dropping
 // mcp and instructions when they end up empty.
 func stripConfig(data []byte, instrPath string) ([]byte, error) {
 	var m map[string]any
@@ -329,6 +338,14 @@ func stripConfig(data []byte, instrPath string) ([]byte, error) {
 	}
 	if mcp, ok := m["mcp"].(map[string]any); ok {
 		delete(mcp, "junocode")
+		// a juno entry is ours only when it runs a juno-mcp
+		if e, ok := mcp["juno"].(map[string]any); ok {
+			if cmd, ok := e["command"].([]any); ok && len(cmd) == 1 {
+				if s, ok := cmd[0].(string); ok && filepath.Base(s) == "juno-mcp" {
+					delete(mcp, "juno")
+				}
+			}
+		}
 		if len(mcp) == 0 {
 			delete(m, "mcp")
 		}

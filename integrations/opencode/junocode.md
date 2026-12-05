@@ -15,7 +15,18 @@ The MCP server `junocode` (bin/junocode-mcp, configured in opencode.json) drives
 ## Before the first run
 
 The instance's config inherits the provider from the host's
-`~/.config/junocode/config`, so that config must name a working provider.
+`~/.config/junocode/config`, so that config must name a working provider
+(`provider = mock:SCRIPT.json` is passed through too, for a trial run with no
+tokens spent). On a host without a delegated cgroup add
+`mem-fallback = rlimit` there, or every spawn fails with ENOTSUP. The instance
+config is written once, at the first spawn: later changes to the host config
+do not reach an existing instance, so edit its own
+`STATE_ROOT/config/junocode/config` or use a new name. The state root is
+`$JUNOCODE_RUNS/NAME`, else `$XDG_DATA_HOME/junocode-runs/NAME`, else
+`~/.local/share/junocode-runs/NAME`; its daemon socket path must stay under
+108 bytes, so keep it short. The MCP servers get opencode's environment; to
+set `JUNOCODE_RUNS` or `JUNO_BIN` for them alone, add an `environment` object
+to their entry in `opencode.json`.
 `junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
 then `JUNOCODE_BIN`, then `PATH`, and `juno` through `JUNO_BIN`, `juno-bin`
 in the config, next to the MCP server, or `PATH`; `make build` in the
@@ -85,15 +96,38 @@ shuts the instance's daemon down (it refuses while a turn runs unless
 `force`). Stop the instance when the job is done — otherwise its daemon
 stays up — and reuse the same `name` for the next job in that workspace.
 
+## Cells
+
+The MCP server `juno` (bin/juno-mcp) drives juno cells directly, without a
+junocode run; its tools arrive as `juno_juno_run` and so on.
+
+- `juno_run` starts a cell (`name`, `command` as separate words, optional
+  `workspace` mounted at `/work`, `preset` `agent` by default) and answers
+  with its pid; `juno_exec` runs another command in it.
+- `juno_logs`, `juno_status`, `juno_list` read state.
+- `juno_stop` then `juno_rm` end a cell; `juno_stop` fails on a cell whose
+  command already exited, `juno_rm` still removes it. Always remove the
+  cells you start.
+- `juno_snapshot` needs an overlay root: start the cell with
+  `options: ["--root","overlay","--layer","/"]` (an overlay without a layer
+  fails to start).
+
+Network stays off unless the user asks for it; then pass the narrowest
+option, e.g. `options: ["--egress-proxy-allow","deb.debian.org:443"]`.
+`backend: "qemu"` is a dry run unless `boot` is true; both need
+`--qemu.kernel=` and `--qemu.initrd=` in `options`, or juno exits 125.
+
 ## Commands and live watching
 
-The plugin ships seven slash commands, each a thin front end for one MCP
+The integration ships seven slash commands, each a thin front end for one MCP
 tool and its `$ARGUMENTS`:
 
 - `/junocode-spawn NAME WORKSPACE PLAN_FILE [prompt...]`
 - `/junocode-status NAME`, `/junocode-tail NAME`, `/junocode-send NAME TEXT...`
 - `/junocode-approve NAME [SESSION] yes|no|always`
 - `/junocode-stop NAME`, `/junocode-list`
+
+`junocode_cancel` and `junocode_output` have no command: call them directly.
 
 In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
 records and then every appended one until the session ends.

@@ -5,6 +5,11 @@
       "type": "local",
       "command": ["JUNOCODE_BIN/junocode-mcp"],
       "enabled": true
+    },
+    "juno": {
+      "type": "local",
+      "command": ["JUNOCODE_BIN/juno-mcp"],
+      "enabled": true
     }
   },
   "instructions": ["JUNOCODE_SHARE/junocode.md"]

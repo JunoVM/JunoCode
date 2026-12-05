@@ -339,3 +339,46 @@ func TestIntegrateUsage(t *testing.T) {
 		t.Errorf("target created: %v", err)
 	}
 }
+
+// juno-mcp next to junocode-mcp adds mcp.juno; --remove takes it out
+// again, but a juno entry the user pointed elsewhere stays.
+func TestIntegrateJunoServer(t *testing.T) {
+	xdg, bin := integEnv(t)
+	if err := os.WriteFile(filepath.Join(bin, "juno-mcp"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfgPath := filepath.Join(xdg, "opencode", "opencode.json")
+	if code, out := integRun(t, "opencode", "--bin", bin); code != 0 {
+		t.Fatalf("install: exit %d; %s", code, out)
+	}
+	b, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	mcp, _ := m["mcp"].(map[string]any)
+	juno, _ := mcp["juno"].(map[string]any)
+	cmd, _ := juno["command"].([]any)
+	if len(cmd) != 1 || cmd[0] != filepath.Join(bin, "juno-mcp") {
+		t.Fatalf("mcp.juno = %v", mcp["juno"])
+	}
+	if code, out := integRun(t, "opencode", "--bin", bin, "--remove"); code != 0 {
+		t.Fatalf("remove: exit %d; %s", code, out)
+	}
+	if b, _ = os.ReadFile(cfgPath); strings.Contains(string(b), "juno-mcp") {
+		t.Errorf("juno entry left:\n%s", b)
+	}
+	other := `{"mcp":{"juno":{"type":"local","command":["/opt/x/juno-server"]}}}`
+	if err := os.WriteFile(cfgPath, []byte(other), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := integRun(t, "opencode", "--bin", bin, "--remove"); code != 0 {
+		t.Fatalf("remove: exit %d; %s", code, out)
+	}
+	if b, _ = os.ReadFile(cfgPath); !strings.Contains(string(b), "juno-server") {
+		t.Errorf("foreign juno entry removed:\n%s", b)
+	}
+}

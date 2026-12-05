@@ -107,7 +107,7 @@ The idea: your main assistant (Claude Code or opencode) stays the one you talk t
 2. Build the MCP servers: `make build plugin`.
 3. Connect your assistant:
    - **Claude Code** (2.1.281 or newer): `claude --plugin-dir /path/to/junocode/plugin --plugin-dir /path/to/junocode/plugin-juno`. `plugin/` brings the junocode tools and the `/junocode:run` skill; `plugin-juno/` gives Claude Code juno cells of its own (run, exec, logs, list, stop) for running untrusted code directly. The plugins run from this checkout, so keep it where it is.
-   - **opencode**: `junocode integrate opencode` for your user config, or `--project DIR` for one project. It adds the MCP server, seven `/junocode-*` commands and a guidance file. It never reads opencode's auth or account files, and a `.jsonc` config is never edited: its entries are printed for you to add by hand. `--remove` takes it out again. `integrations/opencode/README.md` shows the manual way.
+   - **opencode**: `junocode integrate opencode` for your user config, or `--project DIR` for one project. It adds the junocode MCP server (and the juno one when `juno-mcp` is built next to it), seven `/junocode-*` commands and a guidance file. It never reads opencode's auth or account files, and a `.jsonc` config is never edited: its entries are printed for you to add by hand. `--remove` takes it out again. `integrations/opencode/README.md` shows the manual way.
 
 ### A run, step by step
 
