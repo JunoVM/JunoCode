@@ -19,7 +19,16 @@ its state root). Claude Code prefixes them: `junocode_spawn` arrives as
 ## Before the first run
 
 The instance's config inherits the provider from the host's
-`~/.config/junocode/config`, so that config must name a working provider.
+`~/.config/junocode/config`, so that config must name a working provider
+(`provider = mock:SCRIPT.json` is passed through too, for a trial run with no
+tokens spent). On a host without a delegated cgroup add
+`mem-fallback = rlimit` there, or every spawn fails with ENOTSUP. The instance
+config is written once, at the first spawn: later changes to the host config
+do not reach an existing instance, so edit its own
+`STATE_ROOT/config/junocode/config` or use a new name. The state root is
+`$JUNOCODE_RUNS/NAME`, else `$XDG_DATA_HOME/junocode-runs/NAME`, else
+`~/.local/share/junocode-runs/NAME`; its daemon socket path must stay under
+108 bytes, so keep it short.
 `junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
 then `JUNOCODE_BIN`, then `PATH`, and `juno` through `JUNO_BIN`, `juno-bin`
 in the config, next to the MCP server, or `PATH`; `make build` in the
@@ -39,8 +48,8 @@ user before the first spawn: a run spends that provider's tokens.
    written). `prompt` is a sentence or two pointing at the plan file, not the
    plan itself. It answers with the session id.
 3. The first turn starts at once. Right after the spawn, start a background
-   Bash job per run: `junocode wait --root STATE_ROOT SESSION` (the root is
-   `~/.local/share/junocode-runs/NAME` for a named instance). It exits when
+   Bash job per run: `junocode wait --root STATE_ROOT SESSION` (the state root
+   of the instance, see above). It exits when
    the turn ends or an approval waits, so Claude Code wakes you with no
    polling: exit 0 means the turn ended (`junocode_status`, then `tail`),
    exit 2 means an approval is waiting (answer it, then start the wait
@@ -103,6 +112,8 @@ tool and its `$ARGUMENTS`:
 - `/junocode:status NAME`, `/junocode:tail NAME`, `/junocode:send NAME TEXT...`
 - `/junocode:approve NAME yes|no|always`
 - `/junocode:stop NAME`, `/junocode:list`
+
+`junocode_cancel` and `junocode_output` have no command: call them directly.
 
 In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
 records and then every appended one until the session ends.

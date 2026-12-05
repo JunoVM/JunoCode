@@ -25,7 +25,8 @@ directory hidden.
 - `juno_logs`, `juno_status`, `juno_list` read state.
 - `juno_stop` then `juno_rm` end a cell. Always remove the cells you start.
 - `juno_snapshot` needs an overlay root: start the cell with
-  `options: ["--root","overlay"]`.
+  `options: ["--root","overlay","--layer","/"]` (the host root as the
+  lower layer; an overlay without a layer fails to start).
 
 Network stays off unless the user asks for it; then pass the narrowest
 option, e.g. `options: ["--egress-proxy-allow","deb.debian.org:443"]`, never
@@ -33,6 +34,7 @@ option, e.g. `options: ["--egress-proxy-allow","deb.debian.org:443"]`, never
 `--preset none`, `--keep-cap`) unless the user asks for that.
 
 `backend: "qemu"` is a dry run unless `boot` is true; boot only when the
-user asks. A real boot is still experimental: it needs `JUNO_QEMU_BOOT=1` in
-the server's environment and `--qemu.kernel=` and `--qemu.initrd=` in
-`options`. The initrd comes from `make initrd` in the juno tree.
+user asks. Both the dry run and a boot need `--qemu.kernel=` (e.g. the host's
+`/boot/vmlinuz-*`) and `--qemu.initrd=` in `options`; without them juno exits
+125. A real boot is still experimental and also needs `JUNO_QEMU_BOOT=1` in
+the server's environment. The initrd comes from `make initrd` in the juno tree.

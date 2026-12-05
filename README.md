@@ -151,7 +151,7 @@ make fuzz       # protocol and stream fuzzers
 
 ## Good to know
 
-- Cells start with `--mem-fallback rlimit`, so junocode works on hosts without a delegated cgroup. The memory limit is then per process rather than for the whole cell.
+- On a host without a delegated cgroup, set `mem-fallback = rlimit` in the config, or cells fail to start with ENOTSUP. The memory limit is then per process rather than for the whole cell.
 - The client starts `junocoded` on its own when it's not running, and a daemon started that way exits after 10 minutes with nothing to do. `JUNOCODE_NO_AUTOSTART=1` turns autostart off, and `JUNOCODE_BIN` names a daemon binary.
 
 ## Documentation

@@ -753,6 +753,9 @@ func startDaemon(root, juno string) error {
 		return fmt.Errorf("daemon not running and junocoded not found (set JUNOCODE_BIN)")
 	}
 	sock := dirs(root).Socket()
+	if len(sock) > 107 {
+		return fmt.Errorf("daemon socket path too long (%d bytes, the limit is 107): %s; use a shorter state root (JUNOCODE_RUNS)", len(sock), sock)
+	}
 	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
 		return err
 	}
