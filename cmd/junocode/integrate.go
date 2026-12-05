@@ -240,6 +240,11 @@ func runIntegrate(args []string) int {
 			if err != nil {
 				return fmt.Errorf("%s: %w", jsonPath, err)
 			}
+			// a config we created (no backup of an original) that holds
+			// nothing but the schema goes with us
+			if !isFile(jsonPath+".junocode-bak") && onlySchema(out) {
+				return removeFile(jsonPath)
+			}
 			if err := updateFile(jsonPath, out); err != nil {
 				return err
 			}
@@ -257,6 +262,16 @@ func runIntegrate(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// onlySchema reports whether config data holds no key but $schema.
+func onlySchema(data []byte) bool {
+	var m map[string]any
+	if json.Unmarshal(data, &m) != nil {
+		return false
+	}
+	delete(m, "$schema")
+	return len(m) == 0
 }
 
 // isFile reports whether path is an existing regular file.

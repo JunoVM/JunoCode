@@ -382,3 +382,20 @@ func TestIntegrateJunoServer(t *testing.T) {
 		t.Errorf("foreign juno entry removed:\n%s", b)
 	}
 }
+
+// --remove on a config the install created deletes it once only the schema
+// is left.
+func TestIntegrateRemoveOwnConfig(t *testing.T) {
+	xdg, bin := integEnv(t)
+	cfgPath := filepath.Join(xdg, "opencode", "opencode.json")
+	if code, out := integRun(t, "opencode", "--bin", bin); code != 0 {
+		t.Fatalf("install: exit %d; %s", code, out)
+	}
+	if code, out := integRun(t, "opencode", "--bin", bin, "--remove"); code != 0 {
+		t.Fatalf("remove: exit %d; %s", code, out)
+	}
+	if _, err := os.Stat(cfgPath); !errors.Is(err, os.ErrNotExist) {
+		b, _ := os.ReadFile(cfgPath)
+		t.Errorf("opencode.json left (%v):\n%s", err, b)
+	}
+}
