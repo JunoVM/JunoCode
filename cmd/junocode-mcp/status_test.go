@@ -254,6 +254,23 @@ func TestListPathRoots(t *testing.T) {
 	}
 }
 
+// A session the daemon still lists busy after its turn ended reads idle,
+// as junocode_status reports it.
+func TestDaemonRowStateFollowsTranscript(t *testing.T) {
+	root := mcpRoot(t)
+	base := int64(1700000000000)
+	mcpTx(t, root, "feed0001",
+		recJSON(base, "user", map[string]any{"text": "go"}),
+		recJSON(base+1000, "turn_end", map[string]any{"reason": "done", "steps": 1}))
+	d := dirs(root)
+	if got := daemonRowState(d, "feed0001", true, "busy", true, false); got != "idle" {
+		t.Errorf("state = %q, want idle", got)
+	}
+	if got := daemonRowState(d, "nosuch", true, "idle", true, false); got != "running" {
+		t.Errorf("no transcript: state = %q, want running", got)
+	}
+}
+
 // parseConfigLines never writes into the shared temp dir: a planted
 // symlink at the old fixed name is left untouched.
 func TestParseConfigLinesNoTempFile(t *testing.T) {

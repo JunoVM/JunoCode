@@ -379,13 +379,8 @@ func sessionsOf(root string, in *Instance) []sessRow {
 		if r, _, err := c.Call(proto.Request{Op: "session.list"}); err == nil {
 			for _, s := range r.Sessions {
 				seen[s.ID] = true
-				row := sessRow{ID: s.ID, State: s.State, Busy: s.Busy, Model: s.Model}
-				if s.Busy {
-					row.State = "running"
-				}
-				if len(s.Pending) > 0 {
-					row.State = "approval"
-				}
+				row := sessRow{ID: s.ID, Busy: s.Busy, Model: s.Model,
+					State: daemonRowState(d, s.ID, alive, s.State, s.Busy, len(s.Pending) > 0)}
 				out = append(out, row)
 			}
 		}
@@ -409,6 +404,22 @@ func sessionsOf(root string, in *Instance) []sessRow {
 		out = append(out, row)
 	}
 	return out
+}
+
+// daemonRowState is a daemon-listed session's state: the transcript decides,
+// as for junocode_status (the daemon's busy flag lags the turn end); the
+// daemon's view is the fallback when no transcript is readable.
+func daemonRowState(d store.Dirs, id string, alive bool, state string, busy, pending bool) string {
+	if pending {
+		return "approval"
+	}
+	if st, err := sessionStatus(d, id, alive); err == nil {
+		return st.State
+	}
+	if busy {
+		return "running"
+	}
+	return state
 }
 
 // sortedNames lists the subdirectory names, sorted.
