@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -235,7 +236,15 @@ func LoadConfig(path string) (Config, error) {
 		return c, err
 	}
 	defer f.Close()
-	sc := bufio.NewScanner(f)
+	return ParseConfig(f, path)
+}
+
+// ParseConfig reads key = value lines from r on top of the defaults; name
+// labels errors.
+func ParseConfig(r io.Reader, name string) (Config, error) {
+	c := DefaultConfig()
+	path := name
+	sc := bufio.NewScanner(r)
 	for n := 1; sc.Scan(); n++ {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || line[0] == '#' {

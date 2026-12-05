@@ -8,6 +8,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -250,5 +251,26 @@ func TestListPathRoots(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Name != root {
 		t.Fatalf("rows %+v, want only %s", rows, root)
+	}
+}
+
+// parseConfigLines never writes into the shared temp dir: a planted
+// symlink at the old fixed name is left untouched.
+func TestParseConfigLinesNoTempFile(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	target := filepath.Join(tmp, "victim")
+	if err := os.Symlink(target, filepath.Join(tmp, "jcmcp-cfg")); err != nil {
+		t.Fatal(err)
+	}
+	c, err := parseConfigLines("max-steps = 7\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MaxSteps != 7 {
+		t.Errorf("max-steps = %d, want 7", c.MaxSteps)
+	}
+	if _, err := os.Lstat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("symlink target written: %v", err)
 	}
 }

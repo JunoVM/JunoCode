@@ -178,12 +178,7 @@ func isExecutable(p string) bool {
 // parseConfigLines reads a config file's key = value lines (the same layout
 // store.LoadConfig accepts); parse errors are reported, unknown keys kept.
 func parseConfigLines(s string) (store.Config, error) {
-	p := filepath.Join(os.TempDir(), "jcmcp-cfg")
-	if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
-		return store.Config{}, err
-	}
-	defer os.Remove(p)
-	return store.LoadConfig(p)
+	return store.ParseConfig(strings.NewReader(s), "config")
 }
 
 // driverApprovals is the approvals of a run driven through this server.
