@@ -16,15 +16,21 @@ The MCP server `junocode` (bin/junocode-mcp, configured in opencode.json) drives
 
 The instance's config inherits the provider from the host's
 `~/.config/junocode/config`, so that config must name a working provider
-(`provider = mock:SCRIPT.json` is passed through too, for a trial run with no
-tokens spent). On a host without a delegated cgroup add
+(`provider = mock:/abs/SCRIPT.json` is passed through too, for a trial run with
+no tokens spent; each scripted response answers once per user turn, see
+`docs/config.md`). On a host without a delegated cgroup add
 `mem-fallback = rlimit` there, or every spawn fails with ENOTSUP. The instance
 config is written once, at the first spawn: later changes to the host config
 do not reach an existing instance, so edit its own
-`STATE_ROOT/config/junocode/config` or use a new name. The state root is
+`STATE_ROOT/config/junocode/config` or use a new name. The written config
+carries only the provider, model, profiles, `juno-bin`, `mem-fallback`,
+`show-reasoning`, `max-steps` and the approvals; cell keys such as
+`cell-image = NAME` (an image from `juno image import`), `cell-mem`,
+`cell-disk-max`, `cell-pids` (bytes, bytes, count) or `cell-backend = qemu`
+go into that instance file by hand, before the run. The state root is
 `$JUNOCODE_RUNS/NAME`, else `$XDG_DATA_HOME/junocode-runs/NAME`, else
-`~/.local/share/junocode-runs/NAME`; its daemon socket path must stay under
-108 bytes, so keep it short. The MCP servers get opencode's environment; to
+`~/.local/share/junocode-runs/NAME`; its daemon socket path (`STATE_ROOT/run/junocode/sock`) may be at most
+107 bytes, so keep it short. The MCP servers get opencode's environment; to
 set `JUNOCODE_RUNS` or `JUNO_BIN` for them alone, add an `environment` object
 to their entry in `opencode.json`.
 `junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
@@ -116,6 +122,12 @@ Network stays off unless the user asks for it; then pass the narrowest
 option, e.g. `options: ["--egress-proxy-allow","deb.debian.org:443"]`.
 `backend: "qemu"` is a dry run unless `boot` is true; both need
 `--qemu.kernel=` and `--qemu.initrd=` in `options`, or juno exits 125.
+`options: ["--root","image:NAME"]` starts a cell on an image imported on the
+host with `juno image import FILE|DIR NAME` (`juno image ls|inspect|rm` manage
+them; local files only, no registry). On qemu, `--qemu.host-cell=off` and
+`--qemu.image-cache=off` turn off the default ns cell around qemu and the
+squashfs layer cache. The docker backend is host CLI only:
+`juno run --backend docker --docker.image REF -- cmd`, image already loaded.
 
 ## Commands and live watching
 
@@ -131,3 +143,13 @@ tool and its `$ARGUMENTS`:
 
 In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
 records and then every appended one until the session ends.
+
+## Rules
+
+- Trials use `provider = mock:SCRIPT`; never start a real-provider run
+  without the user's say-so. Never read `~/.config/junocode/secrets` or
+  opencode's auth files.
+- Never push. No sudo, installs or downloads. Network is IPv4 only.
+- Stop only instances and cells you started; kill only PIDs you started.
+- Working on junocode itself: `go vet ./... && go test ./...` before every
+  commit; `make check-plugin` for the plugin JSON.

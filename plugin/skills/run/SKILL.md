@@ -1,6 +1,10 @@
 ---
+name: run
 description: 'Drive a junocode run from Claude Code through the junocode MCP tools: spawn an agent in its own instance, watch it, answer approvals, read its transcript, stop it. Use when the user asks to run or delegate a coding task with junocode, or to check on, approve, cancel or stop a junocode agent.'
 ---
+
+<!-- Copyright 2026, Dario Casalinuovo.
+     SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 # junocode runs
 
@@ -20,15 +24,21 @@ its state root). Claude Code prefixes them: `junocode_spawn` arrives as
 
 The instance's config inherits the provider from the host's
 `~/.config/junocode/config`, so that config must name a working provider
-(`provider = mock:SCRIPT.json` is passed through too, for a trial run with no
-tokens spent). On a host without a delegated cgroup add
+(`provider = mock:/abs/SCRIPT.json` is passed through too, for a trial run with
+no tokens spent; each scripted response answers once per user turn, see
+`docs/config.md`). On a host without a delegated cgroup add
 `mem-fallback = rlimit` there, or every spawn fails with ENOTSUP. The instance
 config is written once, at the first spawn: later changes to the host config
 do not reach an existing instance, so edit its own
-`STATE_ROOT/config/junocode/config` or use a new name. The state root is
+`STATE_ROOT/config/junocode/config` or use a new name. The written config
+carries only the provider, model, profiles, `juno-bin`, `mem-fallback`,
+`show-reasoning`, `max-steps` and the approvals; cell keys such as
+`cell-image = NAME` (an image from `juno image import`), `cell-mem`,
+`cell-disk-max`, `cell-pids` (bytes, bytes, count) or `cell-backend = qemu`
+go into that instance file by hand, before the run. The state root is
 `$JUNOCODE_RUNS/NAME`, else `$XDG_DATA_HOME/junocode-runs/NAME`, else
-`~/.local/share/junocode-runs/NAME`; its daemon socket path must stay under
-108 bytes, so keep it short.
+`~/.local/share/junocode-runs/NAME`; its daemon socket path (`STATE_ROOT/run/junocode/sock`) may be at most
+107 bytes, so keep it short.
 `junocode_spawn` finds `junocoded` next to the MCP server (`bin/junocoded`),
 then `JUNOCODE_BIN`, then `PATH`, and `juno` through `JUNO_BIN`, `juno-bin`
 in the config, next to the MCP server, or `PATH`; `make build` in the
@@ -48,7 +58,7 @@ user before the first spawn: a run spends that provider's tokens.
    written). `prompt` is a sentence or two pointing at the plan file, not the
    plan itself. It answers with the session id.
 3. The first turn starts at once. Right after the spawn, start a background
-   Bash job per run: `junocode wait --root STATE_ROOT SESSION` (the state root
+   Bash job per run: `junocode wait --root STATE_ROOT --timeout 4h SESSION` (the state root
    of the instance, see above). It exits when
    the turn ends or an approval waits, so Claude Code wakes you with no
    polling: exit 0 means the turn ended (`junocode_status`, then `tail`),
@@ -117,3 +127,13 @@ tool and its `$ARGUMENTS`:
 
 In a terminal, `junocode tail -f NAME` follows a run live: it prints the last
 records and then every appended one until the session ends.
+
+## Rules
+
+- Trials use `provider = mock:SCRIPT`; never start a real-provider run
+  without the user's say-so. Never read `~/.config/junocode/secrets`.
+- Never push. No sudo, installs or downloads. Network is IPv4 only.
+- Stop only instances you spawned; kill only PIDs you started.
+- Working on junocode itself: `go vet ./... && go test ./...` before every
+  commit; `make check-plugin` for the plugin JSON; `make test-it` needs
+  `.testbin/juno` and `.testbin/juno-init`.

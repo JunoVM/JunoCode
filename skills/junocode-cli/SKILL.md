@@ -14,17 +14,24 @@ Ask the user before the first run. An agent spends the provider's tokens.
 
 ## Set up an instance
 
-Pick a name and a state root, and export the five XDG variables that point into it:
+Pick a name and a state root, and export the five XDG variables that point into it. The root is `$JUNOCODE_RUNS/NAME` (the same place `junocode tail NAME` and the MCP server look), so set `JUNOCODE_RUNS` once and keep it short:
 
-    ROOT=$HOME/.local/share/junocode-runs/NAME
+    export JUNOCODE_RUNS=${JUNOCODE_RUNS:-$HOME/.local/share/junocode-runs}
+    ROOT=$JUNOCODE_RUNS/NAME
     mkdir -p $ROOT/config/junocode $ROOT/run $ROOT/data $ROOT/state $ROOT/cache
     chmod 700 $ROOT/run
     export XDG_CONFIG_HOME=$ROOT/config XDG_RUNTIME_DIR=$ROOT/run \
            XDG_DATA_HOME=$ROOT/data XDG_STATE_HOME=$ROOT/state XDG_CACHE_HOME=$ROOT/cache
 
-Copy `~/.config/junocode/config` to `$ROOT/config/junocode/config` so the instance has a working provider. Never print or copy the secrets directory. Add `mem-fallback = rlimit` when the host has no delegated cgroup. The socket path must stay under 107 bytes, so keep the root short.
+The daemon socket is `$ROOT/run/junocode/sock`; its path may be at most 107 bytes, so a deep root fails. Check with `printf %s "$ROOT/run/junocode/sock" | wc -c`.
 
-`junocode` starts `junocoded` by itself when the socket is missing. `JUNOCODE_BIN` and `JUNO_BIN` name the daemon and the juno binary when they are not on `PATH`.
+Write `$ROOT/config/junocode/config` once, before the first run; the daemon reads it at start, so edit it (and restart a running daemon with SIGTERM to its PID) rather than expecting later changes to the host config to reach it. Start from a copy of `~/.config/junocode/config` so the instance has a working provider. Never print, read or copy the secrets directory (`~/.config/junocode/secrets`): the config names a secret file, it never holds one. Because `XDG_CONFIG_HOME` now points into the root, add `secrets-dir = $HOME/.config/junocode/secrets` (the expanded absolute path) to the copy so the provider still finds its key. Useful keys (all in `docs/config.md`):
+
+- `provider = mock:/abs/script.json`: a scripted model, no tokens spent, for trials and tests. Each response entry answers once per user turn (`{"responses":[{"match":"list","text":"try ls","command":"ls -la"},{"text":"default answer"}]}`).
+- `mem-fallback = rlimit`: needed on a host without a delegated cgroup, or cells fail with ENOTSUP.
+- `cell-image = NAME`: agent cells start on `root = image:NAME` (import it first with `juno image import`, see `plugin-juno/skills/cells/SKILL.md`).
+- `cell-mem`, `cell-disk-max`, `cell-pids` (bytes, bytes, count): cap every cell the daemon starts; `junocoded -cell-mem N -cell-disk-max N -cell-pids N` overrides them.
+- `cell-backend = qemu` with `cell-qemu-kernel` and `cell-qemu-initrd` (absolute paths): agent cells as VMs.
 
 ## Write the plan first
 
@@ -40,9 +47,9 @@ A message piped into the chat is read up to a blank line, so one prompt is one m
 
 ## Wait without polling
 
-    junocode wait --root $ROOT SESSION --timeout 4h
+    junocode wait --root $ROOT --timeout 4h SESSION
 
-It blocks until the turn ends or an approval waits, prints one line and exits:
+Put the flags before SESSION. It blocks until the turn ends or an approval waits, prints one line and exits:
 
 | exit | line | meaning |
 |---|---|---|
@@ -72,4 +79,19 @@ The agent carries on, and `junocode wait` ends with the turn as before. Never an
 
 ## Finish
 
-`junocode kill SESSION` ends a session; add `-purge` to forget a finished one. Stop the instance's daemon when the job is done, and reuse the same name for the next job in that workspace.
+`junocode kill SESSION` ends a session; `junocode kill -purge SESSION` also forgets a finished one. A daemon the client started on its own exits after 10 idle minutes (`daemon-idle-exit`); there is no stop subcommand, so to stop it sooner send SIGTERM to that daemon's PID only, and reuse the same name for the next job in that workspace.
+
+## Working on junocode itself
+
+- Gate before every commit: `go vet ./... && go test ./...` (or `make vet test`). `make check-plugin` checks every JSON file under `plugin/`, `plugin-juno/` and `integrations/`.
+- `make test-it` starts real cells; it needs `.testbin/juno` and `.testbin/juno-init` (or `JUNO_BIN`, `JUNO_INIT`). Each test uses private `XDG_*` dirs.
+- Trials use `provider = mock:SCRIPT`, never a real provider. `make eval` spends real tokens: only on the user's explicit request.
+- For a live daemon or cells outside the tests, use a short private `XDG_RUNTIME_DIR` (e.g. `mktemp -d /tmp/jr.XXXX`, mode 700) so the socket stays within 107 bytes and never meets the user's own sessions.
+
+## Rules
+
+- Never push; commits stay local. Network is IPv4 only.
+- No sudo, no package installs, no downloads.
+- Kill only the PIDs you started; never `pkill` by name.
+- Never read `~/.config/junocode/secrets` or any assistant's auth files.
+

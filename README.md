@@ -61,7 +61,7 @@ To try things without a model, use `provider = mock:/path/script.json` (see `doc
 | `junocode list` | list sessions |
 | `junocode kill [-purge] ID` | end a session; `-purge` also forgets a finished one |
 | `junocode tail [-f] [-n N] NAME\|ROOT [SESSION]` | print a run's transcript, one line per entry; `-f` follows it |
-| `junocode wait --root DIR SESSION [--timeout 4h]` | wait until a run's turn ends or an approval is pending |
+| `junocode wait --root DIR [--timeout 4h] SESSION` | wait until a run's turn ends or an approval is pending |
 | `junocode index [--rebuild] [DIR]` | build or refresh the recall index of a directory |
 | `junocode recall [-k N] QUERY` | search that index, as the agent's `recall` tool would |
 | `junocode integrate opencode [--project DIR]` | install the opencode integration (`--remove` takes it out, `--dry-run` only shows what it would do) |
@@ -99,7 +99,7 @@ How much it may do without asking is up to you: approvals are set per class (`ru
 
 ## Using junocode from Claude Code or opencode
 
-The idea: your main assistant (Claude Code or opencode) stays the one you talk to, and hands self-contained coding jobs to junocode agents. They run in juno cells, on whatever model you configured (often a cheaper one), and your assistant watches them, answers their approvals and checks the result. Several runs can go at once, each in its own *instance*: a state directory with its own config, data and daemon, under `~/.local/share/junocode-runs/NAME`.
+The idea: your main assistant (Claude Code or opencode) stays the one you talk to, and hands self-contained coding jobs to junocode agents. They run in juno cells, on whatever model you configured (often a cheaper one), and your assistant watches them, answers their approvals and checks the result. Several runs can go at once, each in its own *instance*: a state directory with its own config, data and daemon, under `$JUNOCODE_RUNS/NAME` (default `$XDG_DATA_HOME/junocode-runs/NAME`, else `~/.local/share/junocode-runs/NAME`). Keep that root short: the daemon socket path inside it may be at most 107 bytes. An instance's config is written once, at its first spawn; cell keys such as `cell-image`, `cell-mem`, `cell-disk-max` and `cell-pids` go into `STATE_ROOT/config/junocode/config` by hand.
 
 ### Set it up
 
@@ -113,7 +113,7 @@ The idea: your main assistant (Claude Code or opencode) stays the one you talk t
 
 1. **Write a plan file inside the workspace.** One small job: the files to start from, the exact test commands to run, and what not to touch. `junocode_spawn` refuses to start without one, and a run without a plan spends most of its time designing. The plan must live inside the workspace, because the agent's cell can't see anything else.
 2. **Spawn it.** Ask your assistant to start a junocode run, or call `junocode_spawn` with an instance name, the workspace and the plan file. The prompt is a sentence pointing at the plan. You can set approval defaults per run (for example `run` and `write` to `auto`) and pick a model.
-3. **Wait without polling.** `junocode wait --root ~/.local/share/junocode-runs/NAME SESSION` blocks until the turn ends (exit 0) or an approval is waiting (exit 2). Run it as a background job so your assistant is woken when there's something to do.
+3. **Wait without polling.** `junocode wait --root STATE_ROOT --timeout 4h SESSION` (`STATE_ROOT` is the instance's root, above) blocks until the turn ends (exit 0) or an approval is waiting (exit 2). Run it as a background job so your assistant is woken when there's something to do.
 4. **Answer approvals.** By default a driven run is free inside its cell: commands and workspace writes don't ask, and only network access and new sub-agents do (`approvals=strict` asks for more, `approvals=local` uses the instance's own settings). `junocode_status` shows a pending approval's class and summary; `junocode_approve` must repeat both with the decision (`yes`, `no` or `always`), so your assistant's own permission rules see the real action. In a driven run `always` covers only that exact action.
 5. **Read the result.** `junocode_tail` gives the last transcript entries and `junocode_output` the full output of one tool call. Then check the work yourself, run the tests, review the diff, before you trust it.
 6. **Steer or stop.** `junocode_send` adds a message (a correction, or "continue" after an error), `junocode_cancel` ends the current turn, and `junocode_stop` shuts the instance down. If a run went wrong, cancel it and spawn again with a tighter plan; `continue_from` seeds a new session from an old instance.
@@ -142,9 +142,11 @@ Claude Code shows them with a prefix (`mcp__plugin_junocode_junocode__junocode_s
 make build      # bin/junocode, bin/junocoded, the MCP servers and the bin/juno-shell symlink
 make juno       # a bin/juno and bin/juno-init with a freshly shuffled code layout (needs ../junovm and ../xdlinker)
 make plugin     # the MCP servers, linked into plugin/ and plugin-juno/
-make test       # unit tests, no juno needed
+make vet        # go vet ./...
+make test       # unit tests, no juno needed (go test ./...)
 make test-it    # integration tests with real cells (needs juno and juno-init)
 make fuzz       # protocol and stream fuzzers
+make check-plugin  # every plugin and integration JSON file parses
 ```
 
 `make test-it` uses `JUNO_BIN` and `JUNO_INIT`, by default `.testbin/juno` and `.testbin/juno-init` (copy them there from a juno build). Every test runs with private `XDG_*`, `JUNO_RUNTIME_DIR`, `JUNO_DATA_DIR` and `TMPDIR`, so it never touches your own sessions.
@@ -162,7 +164,7 @@ make fuzz       # protocol and stream fuzzers
 ## Related projects
 
 - [juno](https://github.com/JunoVM/JunoVM): the sandbox engine every junocode cell runs on.
-- [junoworks](https://github.com/JunoVM/junoworks): a local web app that runs workflows mixing juno cells and junocode agents, with approvals in the browser.
+- [junoworks](https://github.com/JunoVM/junoworks): a local web app that runs workflows mixing juno cells and junocode agents, with approvals in the browser. It can itself run in a delegated juno cell (`junoworks cell`), so every agent and step cell is charged to one quota.
 - [chnonroot](https://github.com/JunoVM/chnonroot): a rootless, hardened `chroot`.
 - [xdlinker](https://github.com/JunoVM/xdlinker): build-time code-layout shuffling; `make juno` uses it.
 
