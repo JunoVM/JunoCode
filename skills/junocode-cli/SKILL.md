@@ -35,7 +35,9 @@ Write `$ROOT/config/junocode/config` once, before the first run; the daemon read
 
 ## Write the plan first
 
-Put a plan file inside the workspace: one small job, the files and functions to start from, the exact test commands to run after each step, and what not to touch. An agent without a plan spends most of its time on design.
+Put a plan file inside the workspace: one small job, the files and functions to start from, the exact test commands to run after each step, and what not to touch. An agent without a plan spends most of its time on design. Name the exact edits and the test command; review the diff before committing.
+
+For a git worktree, the cell must also see the main repository's `.git`, which the worktree's `gitdir:` link points into.
 
 ## Start the run
 
@@ -65,7 +67,7 @@ Turns take minutes. Don't loop on it and don't sleep-poll.
     junocode tail -n 40 $ROOT          # last transcript entries
     junocode tail -f $ROOT             # follow live
 
-Reasons `final` and `max_steps` are normal ends. `loop`, `empty` or a long stretch with no writes mean the plan was too loose: kill the run and start again with a tighter one. `error` is an upstream failure; resume the session with `junocode SESSION` and type `continue`.
+Reasons `final` and `max_steps` are normal ends. `loop`, `empty` or a long stretch with no writes mean the plan was too loose: kill the run and start again with a tighter one. `error` is an upstream failure (such as a provider 502); resume once, from the workspace with the instance's XDG variables exported: `printf 'continue\n\n:q\n' | junocode SESSION`. If the resumed run makes no progress, kill it.
 
 Report what the run changed and what you checked yourself. Run the tests before saying anything works.
 

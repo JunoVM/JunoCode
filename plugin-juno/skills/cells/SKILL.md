@@ -58,11 +58,19 @@ boot as an overlay in the guest, packed once into a squashfs cache under
 `$JUNO_DATA_DIR/.images/sqfs/` when `mksquashfs` is on PATH
 (`--qemu.image-cache=off` uses plain shares instead).
 
+A non-root image user is honoured: the cell runs as that uid/gid (with a full
+idmap when available, otherwise a warning). It refuses together with
+`--keep-cap`, `--mount allow` or nesting.
+
 ## qemu host cell
 
 `qemu.host-cell` is `on` by default: qemu, virtiofsd and qemu-img run inside an
 ns cell (host root read-only, Landlock, seccomp). Pass
 `--qemu.host-cell=off` only where that cell cannot start (no user namespaces).
+
+Guest network: `10.0.3.0/24`, the host-side gateway at `10.0.3.2`, DNS at
+`10.0.3.3`. `--net nat:host` / `nat:lan` work on qemu: the host cell gets that
+mode, so the guest reaches host services through `10.0.3.2`.
 
 ## Other juno options worth knowing
 
@@ -78,8 +86,8 @@ tables are junovm's `docs/cli.md` and `docs/spec.md`.
   cell a sub-broker at `/run/juno.sock`; `--delegate-max-cells N`,
   `--delegate-max-mem B`, `--delegate-max-disk B`, `--delegate-max-pids N` cap
   its descendants. A child started with `delegate = yes` delegates again, and
-  its children are charged to every delegating ancestor. With a mem/disk/pids
-  quota set, every child must set its own `--mem`, `--disk-max`, `--pids`. junoworks
+  its children are charged to every delegating ancestor. A delegated child's
+  cgroup nests inside the parent's. With a mem/disk/pids quota set, every child must set its own `--mem`, `--disk-max`, `--pids`. junoworks
   runs this way with `junoworks cell --name N --quota cells=16,mem=16G,disk=32G,pids=4096 ...`
   (junoworks `docs/cell.md`).
 - `--mem-fallback rlimit`: accept a per-process `RLIMIT_AS` when no delegated
@@ -94,10 +102,11 @@ tables are junovm's `docs/cli.md` and `docs/spec.md`.
 
 ## Working on juno itself (junovm tree)
 
-- Gate: `XDG_RUNTIME_DIR=$(mktemp -d /tmp/jx.XXXX) flock /tmp/juno-suite.lock make test`
-  (`make test` builds first). The lock keeps two suites from overlapping; the
-  short private runtime dir keeps sockets within 107 bytes and away from the
-  user's own cells.
+- Gate: `make test-locked` (lock file `JUNO_TEST_LOCK`, default
+  `/tmp/juno-suite.lock`; runs `make test`, which builds first). The lock keeps
+  two suites from overlapping; the short private runtime dir it creates keeps sockets within 107 bytes and away from the
+  user's own cells. The cgroup rerun in a delegated systemd scope
+  needs `JUNO_TEST_SYSTEMD_SCOPE=1`.
 - Focused scripts: `tests/image_store.sh`, `tests/image_root.sh`,
   `tests/qemu_image.sh`, `tests/qemu_hostcell.sh`, `tests/chroot_opts.sh`,
   `tests/delegate.sh`, `tests/route_keepalive.sh`, `tests/docker_dryrun.sh`.
