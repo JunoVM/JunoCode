@@ -74,6 +74,29 @@ func (e *Env) cellOpts() []string {
 			o = append(o, "--mask-opt", p)
 		}
 	}
+	return append(o, e.nexusOpts()...)
+}
+
+// nexusDevs are the nodes libroot2 opens at startup.
+var nexusDevs = []string{"/dev/nexus", "/dev/nexus_area", "/dev/nexus_node_monitor"}
+
+// nexusOpts gives a cell the nexus IPC devices: they are shown with --dev host
+// and opened to the cell's landlock one by one (the preset's landlock denies
+// them otherwise). The host group stays in the cell's credentials, so DAC
+// (root:nexus 0660) applies as on the host. Nothing else under /dev opens.
+func (e *Env) nexusOpts() []string {
+	if e.Cfg.CellNexus != "auto" || e.qemu() {
+		return nil
+	}
+	for _, d := range nexusDevs {
+		if _, err := os.Stat(d); err != nil {
+			return nil
+		}
+	}
+	o := []string{"--dev", "host"}
+	for _, d := range nexusDevs {
+		o = append(o, "--landlock-rw", d)
+	}
 	return o
 }
 

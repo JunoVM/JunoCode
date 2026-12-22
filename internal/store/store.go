@@ -122,6 +122,9 @@ type Config struct {
 	// CellIDMap is the idmap of the agent session cell: "" (juno's default,
 	// no --idmap), "single" or "full" (needs a subuid range).
 	CellIDMap string
+	// CellNexus is "no" (default: cells get no nexus devices) or "auto"
+	// (cells get the nexus devices when the host has them).
+	CellNexus string
 	// CellEgress are the HOST:PORT pairs an agent cell may reach through
 	// juno's egress proxy; empty means no egress.
 	CellEgress  []string
@@ -336,6 +339,11 @@ func ParseConfig(r io.Reader, name string) (Config, error) {
 			} else {
 				c.CellQemuInitrd = v
 			}
+		case "cell-nexus":
+			if v != "auto" && v != "no" {
+				return c, fmt.Errorf("%s:%d: cell-nexus must be auto or no", path, n)
+			}
+			c.CellNexus = v
 		case "cell-idmap":
 			if v != "single" && v != "full" {
 				return c, fmt.Errorf("%s:%d: cell-idmap must be single or full", path, n)
