@@ -18,6 +18,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -446,6 +447,8 @@ func attach(c *proto.Client, id string) error {
 	outCh := make(chan []byte, 64)
 	askCh := make(chan askMsg, 16)
 	detached := make(chan struct{})
+	var detachOnce sync.Once
+	closeDetached := func() { detachOnce.Do(func() { close(detached) }) }
 	over := make(chan struct{})
 
 	// stdin: the Ctrl-] prefix filter runs here, the main loop routes
@@ -577,7 +580,7 @@ func attach(c *proto.Client, id string) error {
 	leave := func() error {
 		c.Send(proto.Request{Op: "session.detach", Session: id})
 		data.Close()
-		close(detached)
+		closeDetached()
 		return nil
 	}
 
@@ -853,7 +856,7 @@ func attach(c *proto.Client, id string) error {
 			}
 		case <-over:
 			// the cell's pty is gone
-			close(detached)
+			closeDetached()
 			return nil
 		}
 	}
