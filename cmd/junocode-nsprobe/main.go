@@ -33,9 +33,9 @@ func main() {
 	if err != nil {
 		fmt.Printf("team %d: %v\n", team, err)
 	} else {
-		fmt.Printf("team %d: uid=%d gid=%d ns=%d elevated=%v\n", team, in.UID, in.GID, in.NS, in.Elevated)
+		fmt.Printf("team %d: uid=%d gid=%d ns=%d parent=%d depth=%d elevated=%v\n", team, in.UID, in.GID, in.NS, in.Parent, in.Depth, in.Elevated)
 	}
-	if id, _, err := d.Create(); err != nil {
+	if id, _, _, err := d.Create(); err != nil {
 		fmt.Println("ns create:", err)
 	} else {
 		fmt.Println("ns create: ok id", id)

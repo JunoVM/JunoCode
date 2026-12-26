@@ -6,6 +6,7 @@
 package nexusns
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"syscall"
@@ -23,11 +24,11 @@ func ioc(dir, nr, size uintptr) uintptr {
 }
 
 type createReq struct {
-	ID  uint32
-	_   uint32
-	Key uint64
-	Ret int32
-	_   uint32
+	ID     uint32
+	Parent uint32
+	Key    uint64
+	Ret    int32
+	_      uint32
 }
 
 type joinReq struct {
@@ -44,6 +45,8 @@ type infoReq struct {
 	GID      uint32
 	NSID     uint32
 	Elevated int32
+	Parent   uint32
+	Depth    uint32
 	Ret      int32
 }
 
@@ -51,7 +54,16 @@ type infoReq struct {
 type Info struct {
 	UID, GID, NS uint32
 	Elevated     bool
+	Parent       uint32
+	Depth        uint32
 }
+
+var (
+	// ErrQuota: the per-uid or per-parent namespace quota is exhausted.
+	ErrQuota = errors.New("nexus: namespace quota exhausted")
+	// ErrTooDeep: the caller's namespace is already at the nesting limit.
+	ErrTooDeep = errors.New("nexus: namespace nesting too deep")
+)
 
 // Dev is an open /dev/nexus.
 type Dev struct{ f *os.File }
@@ -77,23 +89,28 @@ func (d *Dev) ioctl(req uintptr, p unsafe.Pointer) error {
 }
 
 func status(op string, ret int32) error {
-	if ret == 0 {
+	switch ret {
+	case 0:
 		return nil
+	case -int32(syscall.EDQUOT):
+		return ErrQuota
+	case -int32(syscall.ELOOP):
+		return ErrTooDeep
 	}
 	return fmt.Errorf("nexus %s: status %#x", op, uint32(ret))
 }
 
-// Create mints a keyed namespace. The kernel refuses unless nexus_ns_enforce
-// is set.
-func (d *Dev) Create() (id uint32, key uint64, err error) {
+// Create mints a keyed namespace as a child of the caller's own; parent is
+// that namespace. The kernel refuses unless nexus_ns_enforce is set.
+func (d *Dev) Create() (id, parent uint32, key uint64, err error) {
 	var r createReq
 	if err = d.ioctl(ioc(iocRead|iocWrite, 55, unsafe.Sizeof(r)), unsafe.Pointer(&r)); err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
 	if err = status("ns create", r.Ret); err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	return r.ID, r.Key, nil
+	return r.ID, r.Parent, r.Key, nil
 }
 
 // Join moves the calling team into namespace id.
@@ -105,14 +122,15 @@ func (d *Dev) Join(id uint32, key uint64) error {
 	return status("ns join", r.Ret)
 }
 
-// TeamInfo reports the team (thread-group) id.
+// TeamInfo reports the team (thread-group) id, its parent namespace and
+// nesting depth.
 func (d *Dev) TeamInfo(team int32) (Info, error) {
 	r := infoReq{ID: team}
-	if err := d.ioctl(ioc(iocRead|iocWrite, 57, unsafe.Sizeof(r)), unsafe.Pointer(&r)); err != nil {
+	if err := d.ioctl(ioc(iocRead|iocWrite, 58, unsafe.Sizeof(r)), unsafe.Pointer(&r)); err != nil {
 		return Info{}, err
 	}
 	if err := status("team info", r.Ret); err != nil {
 		return Info{}, err
 	}
-	return Info{r.UID, r.GID, r.NSID, r.Elevated != 0}, nil
+	return Info{r.UID, r.GID, r.NSID, r.Elevated != 0, r.Parent, r.Depth}, nil
 }
